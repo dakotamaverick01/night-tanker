@@ -1,0 +1,117 @@
+// Night Tanker — entry point. Wires the core pieces (from RAF Lancaster) and the scene modules, runs the frame loop.
+// Module contract: AGENTS.md. Each scene part is one file in src/scene/ with create(ctx) -> { update(dt, t) }.
+import { createRenderer } from './core/renderer.js';
+import { createPerf } from './core/perf.js';
+import { createPost } from './core/post.js';
+import { createBench } from './core/bench.js';
+import { createAutoRes } from './core/autores.js';
+import { createReport } from './core/report.js';
+import * as nightSky from './scene/night-sky.js';
+import * as shake from './scene/shake.js';
+import * as starter from './scene/starter.js';
+
+const LOOK_SPEED = 0.005;
+const PITCH_LIMIT = 1.3;
+
+// Seats: where the camera sits, in the tanker's frame (metres; nose towards -Z, so aft is +Z).
+// The boom pod: the operator lies face-down at the tail, looking aft and down through the window.
+export const VIEWS = {
+  pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6 },
+};
+
+const q = new URLSearchParams(location.search);
+const ctx = createRenderer(document.getElementById('app'));
+const viewName = VIEWS[q.get('view')] ? q.get('view') : 'pod';
+ctx.view = viewName;
+ctx.benchTargets = {};
+
+// ?cam=x,y,z,yaw,pitch: review-only free camera for Claude's posed screenshots.
+const camQ = (q.get('cam') || '').split(',').map(Number);
+const seat = camQ.length === 5 && camQ.every(Number.isFinite)
+  ? { x: camQ[0], y: camQ[1], z: camQ[2], yaw: camQ[3], pitch: camQ[4] } : VIEWS[viewName];
+
+// Drag to look (one finger anywhere), as in the Lancaster. The boom controls will claim their own screen areas.
+let yaw = seat.yaw, pitch = seat.pitch, lookId = null, lookX = 0, lookY = 0;
+const dom = ctx.renderer.domElement;
+dom.addEventListener('pointerdown', (e) => {
+  if (lookId !== null) return;
+  lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY;
+  dom.setPointerCapture(e.pointerId);
+});
+dom.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== lookId) return;
+  yaw -= (e.clientX - lookX) * LOOK_SPEED;
+  pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch - (e.clientY - lookY) * LOOK_SPEED));
+  lookX = e.clientX; lookY = e.clientY;
+});
+const releaseLook = (e) => { if (e.pointerId === lookId) lookId = null; };
+dom.addEventListener('pointerup', releaseLook);
+dom.addEventListener('pointercancel', releaseLook);
+
+ctx.camera.fov = 50; // vertical; about 90° across on a phone held sideways
+ctx.camera.updateProjectionMatrix();
+
+const SCENE_MODULES = [
+  ['night-sky', nightSky],
+  ['starter', starter],
+  ['shake', shake],
+];
+const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
+const names = SCENE_MODULES.map(([n]) => n);
+
+const post = createPost(ctx);
+ctx.renderFrame = () => post.render();
+window.addEventListener('resize', () => post.setSize(window.innerWidth, window.innerHeight));
+const perf = createPerf(ctx);
+const perfEl = document.getElementById('perf');
+const bench = createBench(ctx, post);
+const autoRes = createAutoRes(ctx, post);   // locks a steady 30 (the project's target)
+const report = createReport(ctx);           // one-tap "Copy results" for phone tests
+if (q.has('debug')) window.__tanker = ctx;
+
+document.getElementById('go').addEventListener('click', () => {
+  document.getElementById('start').remove();
+  ctx.started = true;
+  try { ctx.renderer.compile(ctx.scene, ctx.camera); } catch { /* best effort: build shaders now, not mid-look */ }
+});
+
+let last = performance.now(), odd = false, shadowN = 0;
+ctx.shadowEvery = 2;
+const byModule = {};
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!bench && ctx.frameCap === 30 && (odd = !odd)) return;
+  const f0 = performance.now();
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const t = now / 1000;
+  const c0 = performance.now();
+
+  ctx.camera.position.set(seat.x, seat.y, seat.z);
+  ctx.camera.rotation.set(pitch, yaw, 0);
+
+  for (let i = 0; i < modules.length; i++) {
+    if (!bench) { modules[i].update?.(dt, t); continue; }
+    const m0 = performance.now();
+    modules[i].update?.(dt, t);
+    byModule[names[i]] = performance.now() - m0;
+  }
+  const cpuMs = performance.now() - c0;
+
+  const every = ctx.frameCap === 30 ? 1 : ctx.shadowEvery;
+  if (++shadowN >= every) { shadowN = 0; ctx.renderer.shadowMap.needsUpdate = true; }
+
+  if (bench) {
+    const mode = bench.update(cpuMs, byModule);
+    bench.timeDraw(mode === 'plain' ? () => ctx.renderer.render(ctx.scene, ctx.camera) : () => post.render());
+  } else {
+    post.render();
+  }
+
+  perf.update(dt);
+  if (perfEl && perfEl.textContent && !perfEl.textContent.includes(' · view ')) perfEl.textContent += ` · view ${ctx.view}`;
+  autoRes.update();
+  report.update(dt, performance.now() - f0);
+}
+requestAnimationFrame(frame);
