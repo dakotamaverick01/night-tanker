@@ -21,11 +21,11 @@ export function createReport(ctx) {
     panel.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:20;white-space:pre-line;' +
       'padding:10px 20px;border-radius:12px;background:rgba(0,0,0,.6);color:#f0e6d0;font:16px/1.4 system-ui,sans-serif;' +
       'text-align:center;pointer-events:none;';
-    panel.textContent = 'Tap to board, then follow this box.';
+    panel.textContent = 'Tap to begin, then follow this box.';
     document.body.appendChild(panel);
   }
   const todo = mode === 'still' ? "PUT THE PHONE DOWN. DON'T TOUCH IT." : mode === 'watch' ? 'Just watch (sound on). Drag to look around the plane; it swings back for the big moments.'
-    : 'LOOK AROUND SLOWLY with your thumb.';
+    : mode === 'fly' ? 'FLY THE BOOM: plug in, pull out, plug in again.' : 'LOOK AROUND SLOWLY with your thumb.';
   if (mode === 'watch') panel.style.cssText += 'top:8px;font-size:12px;padding:4px 12px;background:rgba(0,0,0,.35);';
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.ceil(s % 60))).padStart(2, '0')}`;
   function finish() {
@@ -68,7 +68,9 @@ export function createReport(ctx) {
     const info = ctx.lastInfo || ctx.renderer.info.render;
     const secs = Math.round((performance.now() - t0) / 1000);
     const ua = navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+/)?.[0] ?? 'other';
-    return `RAF Lancaster test · ${location.search || '(no options)'} · view ${ctx.view ?? '?'} · load ${ctx.load ?? 1}` +
+    const B = ctx.boom;
+    return `Night Tanker test · ${location.search || '(no options)'} · view ${ctx.view ?? '?'}` +
+      (B ? ` · boom ${B.mode}: ${B.contacts} contacts, ${B.disconnects} disconnects, ${Math.round(B.fuel)} lb` : '') +
       ` · ${secs}s · pr ${ctx.renderer.getPixelRatio().toFixed(2)}${ctx.frameCap === 30 ? ' · LOCKED 30' : ''}` +
       ` · draws ${info.calls} tris ${(info.triangles / 1000).toFixed(0)}k · ${ua.replace(/_/g, '.')}` +
       `\nfps per ${STEP}s (avg/slowest${gl ? '/draw ms' : ''}): ${hist.join(' ') || 'none yet'}` +

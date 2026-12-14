@@ -9,6 +9,8 @@ import { createReport } from './core/report.js';
 import * as nightSky from './scene/night-sky.js';
 import * as shake from './scene/shake.js';
 import * as starter from './scene/starter.js';
+import * as boom from './scene/boom.js';
+import * as touch from './scene/touch.js';
 
 const LOOK_SPEED = 0.005;
 const PITCH_LIMIT = 1.3;
@@ -54,6 +56,8 @@ ctx.camera.updateProjectionMatrix();
 const SCENE_MODULES = [
   ['night-sky', nightSky],
   ['starter', starter],
+  ['boom', boom],
+  ['touch', touch],
   ['shake', shake],
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));

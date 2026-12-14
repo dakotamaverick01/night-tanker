@@ -1,0 +1,135 @@
+// The boom (Claude, Stage 1 touch prototype). A telescoping tube hinged under the tail, flown by the operator:
+// elevation (down from level) and azimuth (sideways) steer it, the telescope slides the nozzle in and out.
+// Input comes from touch.js (ctx.boomInput). Contact: nozzle within CATCH of the receptacle while extending
+// -> latched; then the boom follows the receiver by itself (as the real one does) until the operator pulls the
+// nozzle back, or the receiver drifts outside the limits (automatic disconnect).
+// Numbers are approximate KC-135 figures, to be checked against the Stage 2 dossier.
+// Shares ctx.boom = { state, elev, azim, ext, fuel, ... } (read-only for others).
+// Cost: 6 draws, about 0.6k triangles, 0 lights.
+import * as THREE from 'three';
+
+const DEG = Math.PI / 180;
+const PIVOT = new THREE.Vector3(0, -2.6, 3.6);     // hinge under the tail, just aft of and below the pod window
+const FIXED = 8.2;                                 // outer tube, metres
+const EXT_MAX = 5.5;                               // telescope travel, metres (about 18 ft)
+const LIMIT = { elevMin: 5 * DEG, elevMax: 50 * DEG, azim: 30 * DEG };         // where the boom can go
+const ENV = { elevMin: 20 * DEG, elevMax: 40 * DEG, azim: 15 * DEG, extMin: 0.6, extMax: 5.2 };  // contact limits
+const HOME = { elev: 30 * DEG, azim: 0, ext: 2.6 };  // receptacle sits here on average
+const CATCH = 0.45;                                  // metres: close enough to latch (forgiving)
+const RATE = 14 * DEG;                               // rad/s at full thumb (rate mode)
+const RESPONSE = 4;                                  // 1/s: how fast the boom follows the thumb (inertia)
+
+const dirOf = (elev, azim, v) => v.set(Math.sin(azim) * Math.cos(elev), -Math.sin(elev), Math.cos(azim) * Math.cos(elev));
+
+export function create(ctx) {
+  const q = new URLSearchParams(location.search);
+  const mode = q.get('steer') === 'direct' ? 'direct' : 'rate';
+  const boom = new THREE.Group();
+  boom.position.copy(PIVOT);
+  ctx.plane.add(boom);
+
+  // Built along +Z (aft) from the hinge, then aimed with lookAt each frame.
+  const outerM = new THREE.MeshStandardMaterial({ color: 0x6d7480, roughness: 0.5, metalness: 0.45 });
+  const innerM = new THREE.MeshStandardMaterial({ color: 0xa9b0bb, roughness: 0.3, metalness: 0.7 });
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, FIXED, 12).rotateX(Math.PI / 2), outerM);
+  outer.position.z = FIXED / 2;
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, EXT_MAX + 0.6, 10).rotateX(Math.PI / 2), innerM);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.14, 0.5, 10).rotateX(Math.PI / 2), outerM);
+  const tipLight = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.8, 2.2) }));
+  // Ruddevators: two fins in a V, a third of the way down. They tilt with the steering, like the real ones.
+  const finGeo = new THREE.BoxGeometry(2.3, 0.06, 0.9);
+  finGeo.translate(1.15, 0, 0);
+  const fins = [1, -1].map((s) => {
+    const f = new THREE.Mesh(finGeo, outerM);
+    f.position.set(0, 0, FIXED * 0.62);
+    f.rotation.set(0, s > 0 ? 0 : Math.PI, s * -0.6);
+    boom.add(f);
+    return f;
+  });
+  boom.add(outer, inner, nozzle, tipLight);
+  ctx.benchTargets.boom = { object: boom, label: 'Boom hidden' };
+
+  // Place the receiver so its receptacle meets the boom at HOME on average.
+  const v = new THREE.Vector3(), tip = new THREE.Vector3(), rec = new THREE.Vector3();
+  if (ctx.receiver) {
+    const r = ctx.receiver;
+    tip.copy(PIVOT).addScaledVector(dirOf(HOME.elev, HOME.azim, v), FIXED + HOME.ext);
+    r.home.copy(tip).sub(r.receptacle.position).add(new THREE.Vector3(0.9, -0.4, 1.4));   // start a little off
+    r.home0 = r.home.clone().sub(new THREE.Vector3(0.9, -0.4, 1.4));
+  }
+
+  const B = ctx.boom = { state: 'ready', mode, elev: HOME.elev - 6 * DEG, azim: 4 * DEG, ext: 0.8, extWant: 0.8,
+    fuel: 0, contacts: 0, disconnects: 0, msg: '', msgT: 0, ENV, EXT_MAX };
+  let tElev = B.elev, tAzim = B.azim, vE = 0, vA = 0, latchExt = 0, settle = 0;
+  const say = (m) => { B.msg = m; B.msgT = 2.2; };
+
+  function tipOf(elev, azim, ext, out) { return out.copy(PIVOT).addScaledVector(dirOf(elev, azim, v), FIXED + ext); }
+
+  return {
+    update(dt) {
+      const inp = ctx.boomInput || { x: 0, y: 0, ext: B.extWant, active: false };
+      B.msgT = Math.max(0, B.msgT - dt);
+      if (ctx.receiver?.home0) {   // drift the receiver's average spot back home after a disconnect
+        const r = ctx.receiver; r.home.lerp(r.home0, 1 - Math.exp(-dt * 0.25));
+      }
+      const r = ctx.receiver;
+      if (r) { r.group.updateMatrixWorld(); r.receptacle.getWorldPosition(rec); ctx.plane.worldToLocal(rec); }
+
+      if (B.state === 'contact') {
+        // Latched: the boom follows the receptacle. Work out the angles and extension that reach it.
+        v.copy(rec).sub(PIVOT);
+        const len = v.length();
+        B.elev = Math.asin(-v.y / len); B.azim = Math.atan2(v.x, v.z); B.ext = len - FIXED;
+        tElev = B.elev; tAzim = B.azim; vE = vA = 0;
+        B.fuel += dt * 1800 / 60;   // pounds: about 1,800 lb a minute shown (scaled for a short scene)
+        const out = B.elev < ENV.elevMin || B.elev > ENV.elevMax || Math.abs(B.azim) > ENV.azim ||
+          B.ext < ENV.extMin || B.ext > ENV.extMax;
+        if (out) { disconnect('LIMIT · DISCONNECT'); }
+        else if (inp.ext < latchExt - 0.9) disconnect('DISCONNECT');
+        B.extWant = B.state === 'contact' ? B.ext : B.extWant;
+      } else {
+        // Flying the boom. Rate: thumb sets how fast it swings. Direct: thumb sets where it points.
+        if (mode === 'direct') {
+          tElev = HOME.elev + inp.y * 14 * DEG; tAzim = HOME.azim + inp.x * 18 * DEG;
+        } else {
+          tElev += inp.y * RATE * dt; tAzim += inp.x * RATE * dt;
+        }
+        tElev = Math.min(LIMIT.elevMax, Math.max(LIMIT.elevMin, tElev));
+        tAzim = Math.min(LIMIT.azim, Math.max(-LIMIT.azim, tAzim));
+        const k = 1 - Math.exp(-dt * RESPONSE);
+        const nE = B.elev + (tElev - B.elev) * k, nA = B.azim + (tAzim - B.azim) * k;
+        vE = (nE - B.elev) / Math.max(dt, 1e-4); vA = (nA - B.azim) / Math.max(dt, 1e-4);
+        B.elev = nE; B.azim = nA;
+        const extOld = B.ext;
+        B.extWant = Math.min(EXT_MAX, Math.max(0, inp.ext));
+        B.ext += Math.max(-1.6 * dt, Math.min(1.6 * dt, B.extWant - B.ext));   // telescope speed
+        settle = Math.max(0, settle - dt);
+        if (r && settle === 0) {
+          tipOf(B.elev, B.azim, B.ext, tip);
+          const d = tip.distanceTo(rec);
+          const inEnv = B.elev >= ENV.elevMin && B.elev <= ENV.elevMax && Math.abs(B.azim) <= ENV.azim;
+          if (d < CATCH && inEnv && B.ext > extOld - 1e-4) {
+            B.state = 'contact'; B.contacts++; latchExt = B.ext; say('CONTACT'); ctx.boomSound?.('contact');
+          }
+        }
+      }
+
+      // Pose the model.
+      tipOf(B.elev, B.azim, 0, tip);
+      boom.lookAt(boom.parent.localToWorld(tip.clone()));
+      inner.position.z = FIXED + B.ext - (EXT_MAX + 0.6) / 2;
+      nozzle.position.z = FIXED + B.ext + 0.1;
+      tipLight.position.z = FIXED + B.ext + 0.35;
+      const fly = B.state === 'contact' ? 0 : Math.max(-1, Math.min(1, vA * 3));
+      const pitchFin = B.state === 'contact' ? 0 : Math.max(-1, Math.min(1, vE * 3));
+      fins[0].rotation.x = (pitchFin + fly) * 0.25; fins[1].rotation.x = (pitchFin - fly) * 0.25;
+    },
+  };
+
+  function disconnect(m) {
+    B.state = 'ready'; B.disconnects++; say(m); settle = 1.5;
+    B.extWant = Math.max(0, B.ext - 1.2); ctx.boomSound?.('disconnect');
+    if (ctx.boomInput) ctx.boomInput.ext = B.extWant;   // the slider jumps back with the nozzle
+    if (ctx.receiver) ctx.receiver.home.add(new THREE.Vector3(0, -0.6, 1.8));   // receiver drops back a little
+  }
+}

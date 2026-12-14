@@ -3,7 +3,7 @@
 ## Status (14 Dec)
 - **Stage 1: feel and stress test.** In progress.
   1. Starter kit: done (engine, film look, speed test, test hub, checks, helper rules).
-  2. Touch-control prototype: next.
+  2. Touch-control prototype: built, waiting for the owner's phone test (hub: BOOM FEEL A and B).
   3. Stress test brief for Neon (A-10 drag at full cost), then the owner's warm soak and locked budgets.
 - Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
 - Asset list from Scout: project files, `research/scout-001-assets.md`.
@@ -36,6 +36,9 @@ To be set after the Stage 1 soak. Frame budget 26 ms warm (Lancaster figure, to 
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
   one-tap report, test hub, `check.mjs`, `serve.mjs`, `shoot.mjs`, night sky, camera shake.
 - Not copied yet: the director and the voice route (they come over in Stage 3, rewritten for this story).
+- Boom prototype: `boom.js` (steering, telescope, contact, limits; approximate KC-135 numbers), `touch.js`
+  (left-half floating steering pad, right-half nozzle drag, boom panel, sounds), `starter.js` (drifting stand-in jet).
+  `?steer=direct` = thumb sets the boom angle (B); default = thumb sets swing speed (A). `?invert=1` flips up/down.
 - Speed test parts: any module adds `ctx.benchTargets.<key> = { object, label }` to be switched off in `?bench`.
 
 ## Helper log
