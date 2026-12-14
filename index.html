@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Night Tanker</title>
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+ }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="perf" aria-hidden="true"></div>
+<div id="turn">Turn your phone sideways</div>
+<div id="start">
+  <div class="start-inner">
+    <h1>NIGHT TANKER</h1>
+    <p class="subtitle">A night over the mountains · five minutes</p>
+    <hr class="rule">
+    <p class="blurb">You are the boom operator of a KC-135 tanker. Sound on, headphones if you have them.</p>
+    <button id="go" type="button">Tap to begin</button>
+    <p class="hint">Work in progress</p>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
