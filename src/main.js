@@ -19,6 +19,7 @@ import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as dawn from './scene/dawn.js';
 import * as backdrop from './scene/backdrop.js';
+import * as storm from './scene/storm.js';
 import * as cockpit from './scene/cockpit.js';
 import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
@@ -101,6 +102,7 @@ const SCENE_MODULES = [
   ['jet-skin', jetSkin],       // after the jets: paints markings, wear and the A-10's damage into their materials
   ['turbulence', turbulence],
   ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
+  ['storm', storm],            // Stage A: after dawn (borrows its lights): rain, floodlight beam, lightning
   ['boom', boom],
   ...(seat.touch || story ? [['touch', touch]] : []),   // story: built for the pod beats whatever the start seat
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
