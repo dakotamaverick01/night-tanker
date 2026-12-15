@@ -10,9 +10,9 @@ import * as THREE from 'three';
 // Window framing. Default = Stage 1 stand-in. ?win=a|b|c = review-only framing options (mock-up, 15 Dec).
 const WINS = {
   def: { D: 0.72, x: 0.5, top: 0.22, bot: -0.26 },
-  a: { D: 0.5, x: 0.42, top: 0.2, bot: -0.13 },
-  b: { D: 0.42, x: 0.5, top: 0.24, bot: -0.12 },
-  c: { D: 0.36, x: 0.46, top: 0.2, bot: -0.1 },
+  a: { D: 0.5, x: 0.4, top: 0.26, bot: -0.16 },
+  b: { D: 0.42, x: 0.46, top: 0.28, bot: -0.15 },
+  c: { D: 0.36, x: 0.5, top: 0.3, bot: -0.15 },
 };
 const WIN = new URLSearchParams(location.search).get('win');
 const W0 = WINS[WIN] || WINS.def;
@@ -81,7 +81,7 @@ export function create(ctx) {
   box(W * 2, H + OPEN.bot, T, wall, 0, OPEN.bot - (H + OPEN.bot) / 2, -D);
   box(W - OPEN.x, OPEN.top - OPEN.bot, T, wall, -(OPEN.x + (W - OPEN.x) / 2), (OPEN.top + OPEN.bot) / 2, -D);
   box(W - OPEN.x, OPEN.top - OPEN.bot, T, wall, OPEN.x + (W - OPEN.x) / 2, (OPEN.top + OPEN.bot) / 2, -D);
-  const R = 0.16;   // recess depth: four bevelled sides
+  const R = MOCK ? 0.04 : 0.16;   // recess depth: four bevelled sides
   box(OPEN.x * 2, 0.03, R, wall, 0, OPEN.top, -D - R / 2);
   box(OPEN.x * 2, 0.03, R, wall, 0, OPEN.bot, -D - R / 2);
   box(0.03, OPEN.top - OPEN.bot, R, wall, -OPEN.x, (OPEN.top + OPEN.bot) / 2, -D - R / 2);
@@ -94,7 +94,7 @@ export function create(ctx) {
   glass.position.set(0, (OPEN.top + OPEN.bot) / 2, -D - R * 0.8); root.add(glass);
 
   // Instrument panel under the window, tilted up towards the eye; overhead switch panel; side walls.
-  const ip = MOCK ? box(1.3, 0.3, 0.05, panel, 0, OPEN.bot - 0.12, -D + 0.1, 6) : box(1.5, 0.32, 0.05, panel, 0, OPEN.bot - 0.2, -D + 0.12, 6);
+  const ip = MOCK ? box(0.8, 0.16, 0.03, panel, 0, OPEN.bot - 0.06, -D + 0.06, 6) : box(1.5, 0.32, 0.05, panel, 0, OPEN.bot - 0.2, -D + 0.12, 6);
   ip.rotation.x = MOCK ? -0.9 : -0.75;
   const oh = box(1.4, 0.05, 0.5, wall, 0, 0.42, -0.45); oh.rotation.x = 0.25;
   for (let i = 0; i < 14; i++) box(0.02, 0.03, 0.05, panel, -0.5 + i * 0.075, 0.39, -0.62, 2);
@@ -106,11 +106,11 @@ export function create(ctx) {
   const stick = new THREE.Group();
   stick.add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.22, 16, 8), wall));
   const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 8, 16), pad); grip.position.y = 0.14; stick.add(grip);
-  stick.position.set(0.52, -0.42, -0.42); if (MOCK) stick.position.set(0.4, OPEN.bot - 0.12, -D + 0.18); root.add(stick);
+  stick.position.set(0.52, -0.42, -0.42); if (MOCK) stick.position.set(0.3, OPEN.bot - 0.08, -D + 0.16); root.add(stick);
   const lever = stick.clone(); lever.position.set(-stick.position.x, stick.position.y, stick.position.z); root.add(lever);
   // Chin rest: the padded cup the operator rests on, bottom centre.
   const chin = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.045, 24, 48, Math.PI), pad);
-  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.42, -0.3); if (MOCK) chin.position.set(0, -0.2, -0.22); root.add(chin);
+  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.42, -0.3); if (MOCK) chin.position.set(0, OPEN.bot - 0.1, -D + 0.18); root.add(chin);
 
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
   const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
