@@ -31,7 +31,7 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  cockpit: { x: 0.15, y: -1.15, z: -29.6, yaw: 0, pitch: -0.1 },     // beat 1: jump seat behind the pilots
+  cockpit: { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 },     // beat 1: jump seat behind the pilots
   hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
 };
 
