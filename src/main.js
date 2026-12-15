@@ -17,6 +17,8 @@ import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as touch from './scene/touch.js';
+import * as dawn from './story/dawn.js';
+import * as director from './story/director.js';
 
 const LOOK_SPEED = 0.005;
 const PITCH_LIMIT = 1.3;
@@ -28,17 +30,23 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
+  // Story seats (placeholders until the cockpit and hold modules set their own numbers): the jump seat behind
+  // the pilots, and the hold, where the walk aft starts. The director moves the camera along from these.
+  cockpit: { x: 0, y: -1.05, z: -30.2, yaw: 0, pitch: -0.05 },
+  hold: { x: 0, y: -1.7, z: -24, yaw: Math.PI, pitch: -0.05 },
+  outside: { x: -70, y: 30, z: 150, yaw: -0.5, pitch: -0.12 },   // the one outside shot (beat 6)
 };
 
 const q = new URLSearchParams(location.search);
 const ctx = createRenderer(document.getElementById('app'));
+const story = q.has('story');   // ?story: the whole run, beat by beat (story/director.js). ?story&beat=3 jumps.
 const viewName = VIEWS[q.get('view')] ? q.get('view') : 'pod';
-ctx.view = viewName;
+ctx.view = viewName;   // story: every module is built as if in the pod, then the director cuts with ctx.setView
 ctx.benchTargets = {};
 
 // ?cam=x,y,z,yaw,pitch: review-only free camera for Claude's posed screenshots.
 const camQ = (q.get('cam') || '').split(',').map(Number);
-const seat = camQ.length === 5 && camQ.every(Number.isFinite)
+let seat = camQ.length === 5 && camQ.every(Number.isFinite)
   ? { x: camQ[0], y: camQ[1], z: camQ[2], yaw: camQ[3], pitch: camQ[4] } : VIEWS[viewName];
 
 // Drag to look (one finger anywhere), as in the Lancaster. In the pod, touch.js covers the screen instead.
@@ -60,8 +68,22 @@ dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
 // Vertical field of view: 56° in the pod (window option B, owner 15 Dec), 50° elsewhere (about 90° across sideways).
-ctx.camera.fov = Number(q.get('fov')) || (viewName === 'pod' ? 56 : 50);
+const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : 50);
+ctx.camera.fov = fovOf(viewName);
 ctx.camera.updateProjectionMatrix();
+
+// Cut to another seat at run time (the story director). Things that belong to one seat (pod interior, cockpit,
+// hold: their ctx.benchTargets) are hidden everywhere else; the boom touch layer is on only in the pod.
+const SEAT_PARTS = { pod: 'pod', cockpit: 'cockpit', hold: 'hold' };
+ctx.setView = (name) => {
+  if (!VIEWS[name]) return;
+  seat = VIEWS[name]; ctx.view = name;
+  ({ yaw, pitch } = seat.ride && ctx.receiver?.seat ? ctx.receiver.seat : seat);
+  ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
+  for (const [v, key] of Object.entries(SEAT_PARTS)) { const o = ctx.benchTargets[key]?.object; if (o) o.visible = v === name; }
+  ctx.touchOn = !!seat.touch;
+  ctx.onView?.(name);
+};
 
 const SCENE_MODULES = [
   ['night-sky', nightSky],
@@ -72,9 +94,10 @@ const SCENE_MODULES = [
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
   ['turbulence', turbulence],
   ['boom', boom],
-  ...(seat.touch ? [['touch', touch]] : []),
+  ...(seat.touch || story ? [['touch', touch]] : []),
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['shake', shake],
+  ...(story ? [['dawn', dawn], ['director', director]] : []),   // director last: it reads everyone's state
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
 const names = SCENE_MODULES.map(([n]) => n);
@@ -124,6 +147,11 @@ function frame(now) {
     ctx.plane.worldToLocal(g.localToWorld(ridePos));
     ctx.camera.position.copy(ridePos);
     ctx.camera.rotation.set(pitch + g.rotation.x, yaw + g.rotation.y, g.rotation.z);
+  } else if (ctx.cam) {   // the director is moving the camera (cockpit push, walk aft, outside shot)
+    const c = ctx.cam;
+    if (lookId === null) { yaw += (seat.yaw - yaw) * Math.min(1, dt * 1.5); pitch += (seat.pitch - pitch) * Math.min(1, dt * 1.5); }
+    ctx.camera.position.set(c.x, c.y, c.z);
+    ctx.camera.rotation.set(c.pitch + pitch - seat.pitch, c.yaw + yaw - seat.yaw, c.roll || 0);
   } else {
     ctx.camera.position.set(seat.x, seat.y, seat.z);
     ctx.camera.rotation.set(pitch, yaw, 0);
