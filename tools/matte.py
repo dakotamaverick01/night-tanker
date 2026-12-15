@@ -21,8 +21,8 @@ R_EARTH = 6371000.0
 SHOTS = {
     'moon': dict(eye=(9000, -44000, 2900), az=182, hfov=26, el0=-2.2, el1=3.6, w=2400, h=580, near=6000,
                  light=(0.55, 0.38, -0.75), kind='night', village=(0.45, 0.56)),
-    'cockpit': dict(eye=(0, 30000, 4600), az=-4, hfov=110, el0=-12.0, el1=6.0, w=3072, h=500,
-                    light=(0.2, 0.25, -0.95), kind='night', village=None),
+    'cockpit': dict(eye=(16000, -40000, 3900), az=176, hfov=100, el0=-10.0, el1=6.0, w=3072, h=500, near=5000,
+                    light=(0.5, 0.42, -0.75), kind='night', village=None),
     'sunrise': dict(eye=(14000, -30000, 4200), az=178, hfov=60, el0=-8.0, el1=4.0, w=3072, h=620,
                     light=(-0.92, 0.10, 0.37), kind='dawn', village=None),
 }
