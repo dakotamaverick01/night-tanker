@@ -37,8 +37,8 @@ export const BEATS = {
   *1(S, ctx) {
     S.setBeat(1);
     S.cut('cockpit');
-    const seat = { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 };
-    S.camMove(seat, { ...seat, z: -30.1, yaw: 0.12, pitch: -0.12 }, 50);   // slow push toward the windscreen
+    const seat = { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 };   // windscreen fills the frame (build thread)
+    S.camMove(seat, { ...seat, z: -30.3, yaw: 0.1, pitch: -0.08 }, 50);   // slow push toward the windscreen
     S.moveRx([-260, -30, -800], 55);   // Brass 31 far off to the left, climbing toward us
     yield 2;
     S.fade(0, 3);
