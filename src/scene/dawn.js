@@ -2,8 +2,8 @@
 // ctx.tod: 0 = full night (Stage 1 look, unchanged), 1 = civil dawn just before sunrise. ?tod=0..1 for review;
 // the director (step 3) will animate it. Every module keeps its own night look; they share their materials and
 // lights in ctx.tint and this file blends them towards dawn. Adds a sky dome (1 draw: a gradient, a warm band
-// where the sun is coming, the moon side still blue) and the runway (1 draw: edge, approach and threshold lights
-// in a valley ~12 km aft, drawn with the mountains so ridges hide it). Cost: 2 draws, ~0.1 ms, 0 lights.
+// where the sun is coming, the moon side still blue) and the runway (1 draw: Bagram's edge, approach and threshold
+// lights ~47 km ahead, drawn with the mountains so ridges hide it). Cost: 2 draws, ~0.1 ms, 0 lights.
 import * as THREE from 'three';
 
 const SUN = new THREE.Vector3(0.55, 0.02, 0.83).normalize();   // aft and to starboard: in the pod's view
@@ -30,7 +30,7 @@ function blendColor(target, night, dawn, k) { target.copy(night).lerp(dawn, k); 
 export function create(ctx) {
   const q = new URLSearchParams(location.search);
   ctx.tod = Math.max(0, Math.min(1, Number(q.get('tod') ?? 0)));
-  const T = ctx.tint || {};
+  const T = (ctx.tint ||= {});
 
   // Sky dome: drawn first, behind the stars (additive) and everything else.
   const skyMat = new THREE.ShaderMaterial({
@@ -42,11 +42,12 @@ export function create(ctx) {
   dome.frustumCulled = false; dome.renderOrder = -200;
   ctx.scene.add(dome);
 
-  // Far runway: a valley strip ~12 km aft. Edge lights (white), approach bar (white), green threshold, red end.
+  // Far runway: Bagram, ~47 km ahead on the Shomali plain (the A-10's way home). Edge lights (white), approach bar (white), green threshold, red end.
   let runway = null;
   if (ctx.terrainRoot) {
     const pts = [], col = [], add = (x, y, z, c) => { pts.push(x, y, z); col.push(...c); };
-    const O = new THREE.Vector3(1800, -2560, 12500), ang = 0.35, ca = Math.cos(ang), sa = Math.sin(ang);
+    const O = new THREE.Vector3(500, 1479 - 7600 + 3, -46700), ang = 0.227,   // Bagram, runway 03/21 (tools/dem.py)
+    ca = Math.cos(ang), sa = Math.sin(ang);
     const at = (u, v, c) => add(O.x + u * ca + v * sa, O.y, O.z - u * sa + v * ca, c);
     for (let v = 0; v <= 3000; v += 60) { at(-25, v, [0.8, 0.75, 0.6]); at(25, v, [0.8, 0.75, 0.6]); }
     for (let u = -20; u <= 20; u += 5) { at(u, 0, [0.2, 1.6, 0.4]); at(u, 3000, [1.6, 0.15, 0.1]); }
@@ -61,20 +62,24 @@ export function create(ctx) {
     ctx.terrainRoot.add(runway);
   }
 
-  // Night values, captured from each module, and dawn targets.
+  // Night values, captured from each module once everything has loaded (terrain arrives late), and dawn targets.
   const N = {}, D = {
     bg: new THREE.Color(0.12, 0.13, 0.19), exp: 0.48, haze: new THREE.Color(0.11, 0.11, 0.15), glow: new THREE.Color(0.45, 0.24, 0.13),
     dark: new THREE.Color(0.11, 0.1, 0.13), lit: new THREE.Color(0.42, 0.32, 0.28), silver: new THREE.Color(0.7, 0.42, 0.26),
     hazeCol: new THREE.Color(0.13, 0.12, 0.16), moonCol: new THREE.Color(1.0, 0.72, 0.52), moonI: 2.2,
     skyC: new THREE.Color(0.45, 0.5, 0.68), gndC: new THREE.Color(0.12, 0.1, 0.1), skyI: 1.3,
   };
+  let tu, wu, hu, captured = false;
+  const capture = () => {
+  captured = true;
   N.bg = ctx.scene.background.clone();
-  const tu = T.terrain?.uniforms, wu = T.wisps?.uniforms, hu = T.haze?.uniforms;
+  tu = T.terrain?.uniforms; wu = T.wisps?.uniforms; hu = T.haze?.uniforms;
   if (tu) { N.exp = tu.uExp.value; N.haze = tu.uHaze.value.clone(); N.glow = tu.uGlow.value.clone(); N.moon = tu.uMoon.value.clone(); tu.uMoon.value = tu.uMoon.value.clone(); }
   if (wu) { N.dark = wu.uDark.value.clone(); N.lit = wu.uLit.value.clone(); N.silver = wu.uSilver.value.clone(); }
   if (hu) N.hazeCol = hu.uCol.value.clone();
   if (T.moonLight) { N.moonCol = T.moonLight.color.clone(); N.moonI = T.moonLight.intensity; }
   if (T.skyLight) { N.skyC = T.skyLight.color.clone(); N.gndC = T.skyLight.groundColor.clone(); N.skyI = T.skyLight.intensity; }
+  };
 
   let last = -1;
   const apply = (k) => {
@@ -94,6 +99,7 @@ export function create(ctx) {
   return {
     update() {
       ctx.camera.getWorldPosition(dome.position);
+      if (!captured) { if (!ctx.loaded) return; capture(); }
       if (ctx.tod !== last) { last = ctx.tod; apply(ctx.tod); }
     },
   };

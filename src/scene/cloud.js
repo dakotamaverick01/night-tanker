@@ -193,13 +193,14 @@ export function create(ctx) {
     vertexShader: HAZE_VS, fragmentShader: HAZE_FS, ...blend,
   });
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600).rotateX(-Math.PI / 2), hazeMat);
-  haze.position.y = -1000;
+  haze.position.y = -5600;   // valley haze, under the cloud deck
   haze.frustumCulled = false;
   haze.renderOrder = -8.5;   // drawn before the deck above it
   root.add(haze);
   Object.assign(ctx.tint ||= {}, { wisps: mat, haze: hazeMat });   // dawn.js: time of day
 
   ctx.benchTargets.cloud = { object: root, label: 'Cloud hidden' };
+  if (new URLSearchParams(location.search).get('clouds') === '0') root.visible = false;   // review: mountains alone
 
   const cam = new THREE.Vector3();
   const order = cl.slice();

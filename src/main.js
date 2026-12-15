@@ -101,7 +101,7 @@ if (q.has('debug')) window.__tanker = ctx;
 // "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
 const go = document.getElementById('go');
 go.disabled = true; go.textContent = 'Loading…';
-Promise.all(ctx.loading || []).then(() => { go.disabled = false; go.textContent = 'Tap to begin'; },
+Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'Tap to begin'; },
   (e) => { go.textContent = 'Could not load: tap to reload'; go.disabled = false; go.onclick = () => location.reload(); console.error(e); });
 go.addEventListener('click', () => {
   if (go.onclick) return;

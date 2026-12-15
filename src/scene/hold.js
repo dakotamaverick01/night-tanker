@@ -76,12 +76,14 @@ export function create(ctx) {
   const lamp = new THREE.PointLight(0xff2a18, 16, 10, 1.3);
   root.add(lamp);
   // Hide what can't be seen from inside a windowless tube (mountains, cloud, the night sky deck).
-  for (const k of ['terrain', 'cloud']) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
   // ...and no moonlight in here: only the red lamps light the hold.
   if (ctx.tint?.moonLight) { ctx.tint.moonLight.intensity = 0; ctx.tint.moonLight.castShadow = false; }
   if (ctx.tint?.skyLight) ctx.tint.skyLight.intensity = 0.15;
   ctx.benchTargets.hold = { object: root, label: 'Hold hidden' };
   return {
-    update() { lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z - 1.5); },
+    update() {
+      lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z - 1.5);
+      for (const k of ['terrain', 'cloud']) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
+    },
   };
 }

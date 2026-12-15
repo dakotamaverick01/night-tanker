@@ -138,7 +138,7 @@ export function create(ctx) {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), cMat);
-  deck.position.y = -650;
+  deck.position.y = -4700;   // broken cloud in the Hindu Kush valleys, under the peaks (terrain.js: real ground)
   deck.frustumCulled = false;
   deck.renderOrder = -8;
   root.add(deck);
