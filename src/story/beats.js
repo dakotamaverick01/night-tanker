@@ -65,7 +65,7 @@ export const BEATS = {
     S.cut('pod');
     // Open pulled back on the whole boom station, then ease down into the couch (build thread builds to this pose).
     const pod = { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6 };
-    S.camMove({ x: 0, y: -0.95, z: -0.45, yaw: Math.PI, pitch: -0.9 }, pod, 3.2);
+    S.camMove({ x: 0, y: -0.95, z: -0.45, yaw: Math.PI, pitch: -0.7 }, pod, 3.2);
     S.fade(0, 1.2);
     yield 3.3;
     ctx.cam = null;

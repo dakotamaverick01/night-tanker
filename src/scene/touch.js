@@ -24,14 +24,14 @@ export function create(ctx) {
     'border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;', layer);
   const hintL = el('div', ui + 'left:max(60px,env(safe-area-inset-left));bottom:24px;color:rgba(233,238,248,.5);' +
     'font:11px system-ui,sans-serif;letter-spacing:.18em;', layer);
-  hintL.textContent = 'STEER: THUMB DOWN HERE';
+  hintL.textContent = matchMedia('(pointer: fine)').matches ? 'STEER: DRAG HERE OR ARROW KEYS' : 'STEER: THUMB DOWN HERE';
   const track = el('div', ui + 'right:max(40px,env(safe-area-inset-right));top:22%;height:56%;width:10px;border-radius:5px;' +
     'border:1px solid rgba(233,238,248,.35);background:rgba(255,255,255,.06);', layer);
   const slider = el('div', 'position:absolute;left:50%;width:40px;height:22px;border-radius:11px;background:rgba(233,238,248,.25);' +
     'border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);', track);
   const hintR = el('div', ui + 'right:max(20px,env(safe-area-inset-right));bottom:24px;color:rgba(233,238,248,.5);' +
     'font:11px system-ui,sans-serif;letter-spacing:.18em;', layer);
-  hintR.textContent = 'NOZZLE: DRAG ↑↓';
+  hintR.textContent = matchMedia('(pointer: fine)').matches ? 'NOZZLE: DRAG ↑↓ OR Q / E' : 'NOZZLE: DRAG ↑↓';
 
   // Boom panel, top centre: status lamp, position in the contact limits, fuel passed.
   const panel = el('div', ui + 'right:max(90px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:12px;' +
@@ -70,6 +70,20 @@ export function create(ctx) {
     if (e.pointerId === padId) { padId = null; inp.x = inp.y = 0; inp.active = false; pad.style.opacity = knob.style.opacity = '0'; }
     if (e.pointerId === extId) extId = null;
   };
+  // Computer: arrow keys (or WASD) steer; E slides the nozzle in, Q pulls it out (or the mouse wheel).
+  const keys = new Set();
+  addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASDQE])/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('blur', () => keys.clear());
+  layer.addEventListener('wheel', (e) => { e.preventDefault(); inp.ext = Math.min(EXT_MAX, Math.max(0, inp.ext - e.deltaY * 0.004)); }, { passive: false });
+  const key = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
+  ctx.boomKeys = (dt) => {
+    if (padId !== null) return;
+    const kx = key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA'), ky = key('ArrowDown', 'KeyS') - key('ArrowUp', 'KeyW');
+    inp.x = -kx * 0.7; inp.y = ky * 0.7 * (invert ? -1 : 1); inp.active = !!(kx || ky);
+    const ke = key('KeyE', 'KeyE') - key('KeyQ', 'KeyQ');
+    if (ke) inp.ext = Math.min(EXT_MAX, Math.max(0, inp.ext + ke * 1.4 * dt));
+  };
   layer.addEventListener('pointerup', up);
   layer.addEventListener('pointercancel', up);
 
@@ -89,7 +103,8 @@ export function create(ctx) {
 
   let shown = true;
   return {
-    update() {
+    update(dt) {
+      if (shown) ctx.boomKeys(dt);
       // The story turns the controls off outside the pod (ctx.touchOn = false) and while the boom is stowed.
       const want = ctx.touchOn !== false && ctx.boom?.state !== 'stowed';
       if (want !== shown) { shown = want; layer.style.display = want ? '' : 'none'; if (!want) up({ pointerId: padId }), up({ pointerId: extId }); }

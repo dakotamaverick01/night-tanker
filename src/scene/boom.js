@@ -116,7 +116,7 @@ export function create(ctx) {
           // Toggles locked: the boom can't let go. The stick leans on the receiver (you hold him in the
           // envelope); past the limits he lurches back toward the middle with a groan, and it settles.
           const r2 = ctx.receiver;
-          if (r2?.home0) { r2.home.x -= inp.x * dt * 1.2; r2.home.y -= inp.y * dt * 0.9; }
+          if (r2?.home0) { r2.home.x += inp.x * dt * 1.2; r2.home.y -= inp.y * dt * 0.9; }
           lurchT = Math.max(0, lurchT - dt);
           if (out && lurchT === 0) { lurchT = 2.5; r2?.home.lerp(r2.home0, 0.7); say('LIMIT'); B.on?.('lurch'); ctx.boomSound?.('disconnect'); }
         } else if (out) { disconnect('LIMIT · DISCONNECT'); }
