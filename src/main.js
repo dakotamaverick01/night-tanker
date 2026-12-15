@@ -69,7 +69,7 @@ dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
 // Vertical field of view: 56° in the pod (window option B, owner 15 Dec), 50° elsewhere (about 90° across sideways).
-const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : 50);
+const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : v === 'receiver' ? 60 : 50);
 ctx.camera.fov = fovOf(viewName);
 ctx.camera.updateProjectionMatrix();
 

@@ -14,7 +14,7 @@ const JETS = {
     seat: [0, 0.95, -4.6, 0, 0.55],
     look: { metalness: 0.1, roughness: 1 } },
   f15e: { receptacle: [-1.5, 0.1, -0.6], slope: 0, tips: [[-6.6, -0.3, 4.6], [6.6, -0.3, 4.6]], leak: null,
-    seat: [0, 0.85, -4.7, 0.9, 0.85],   // receptacle behind the pilot: look up and back over the left shoulder
+    seat: [0, 0.85, -4.7, 1.2, 0.85],   // receptacle behind the pilot: look up and back over the left shoulder (boom in frame)
     look: { metalness: 0, roughness: 1 } },
 };
 

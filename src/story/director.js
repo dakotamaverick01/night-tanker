@@ -158,13 +158,18 @@ export function create(ctx) {
         `b${i} ${s.start.toFixed(0)}s ${s.worst.toFixed(0)}ms ${s.slow} ${(s.js / Math.max(1, s.frames)).toFixed(1)}`).filter(Boolean).join(' · ') +
         (missing.size ? ` · voices missing ${missing.size}` : '');
     },
-    end() {
-      const again = document.createElement('button');
-      again.textContent = 'Fly it again';
-      again.style.cssText = 'position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);z-index:10;min-height:48px;' +
-        'padding:0 28px;border-radius:24px;border:1px solid #e9e2d0;background:none;color:#e9e2d0;font:16px system-ui;';
-      again.addEventListener('click', () => { location.search = '?story'; });
-      document.body.appendChild(again);
+    end() {   // the end card: your time, Copy results (the phone report, which the black would hide) and Fly it again
+      const box = el('left:50%;bottom:12vh;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;' +
+        'align-items:center;gap:12px;pointer-events:auto;color:#cfc6b0;font:14px system-ui;');
+      const m = Math.floor(T / 60), sec = String(Math.floor(T % 60)).padStart(2, '0');
+      box.textContent = `Your night: ${m}:${sec}`;
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:14px;';
+      const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn);
+        b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:24px;border:1px solid #e9e2d0;background:none;color:#e9e2d0;font:16px system-ui;';
+        row.appendChild(b); return b; };
+      const copy = btn('Copy results', () => { document.getElementById('report')?.click(); copy.textContent = 'Copied'; });
+      btn('Fly it again', () => { location.search = '?story'; });
+      box.appendChild(row);
     },
   };
   let hintUntil = 0, cardUntil = 0, started = false;
