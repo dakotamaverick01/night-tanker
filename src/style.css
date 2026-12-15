@@ -33,3 +33,4 @@ body::before, body::after { content: ''; position: fixed; left: 0; right: 0; hei
 body::before { top: 0; transform: translateY(-100%); }
 body::after { bottom: 0; transform: translateY(100%); }
 body.bars::before, body.bars::after { transform: none; }
+body.shot #perf, body.shot #report { display: none; }

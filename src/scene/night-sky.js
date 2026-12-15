@@ -173,7 +173,7 @@ export function create(ctx) {
   return {
     update(dt, t) {
       const c = ctx.camera.position;
-      stars.position.copy(c); mw.position.copy(c);
+      stars.position.copy(c); mw.position.copy(c); mw.visible = mwU.uFade.value > 0.01;
       moon.position.copy(c).addScaledVector(moonDir, R * 0.95);
       moon.quaternion.copy(ctx.camera.quaternion); moon.scale.setScalar(R * 0.24 * (ctx.moonScale || 1));
       sMat.uniforms.uTime.value = t;

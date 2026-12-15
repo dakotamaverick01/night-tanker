@@ -36,7 +36,7 @@ export const VIEWS = {
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
   cockpit: { x: 0, y: -1.2, z: -29.95, yaw: 0, pitch: -0.17, fov: 62, moon: [0.2, 0.1, -1], moonSize: 1.7 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
-  hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
+  hold: { x: 0.3, y: -2.0, z: -21.4, yaw: Math.PI - 0.3, pitch: -0.16 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
   sunrise: { x: 72, y: 9, z: 22, yaw: Math.PI / 2 - 0.22, pitch: -0.04, fov: 46, sun: [-1, 0.075, -0.36], bars: true },
@@ -88,6 +88,7 @@ ctx.setView = (name) => {
   ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
   ctx.touchOn = !!seat.touch;
   applySeatLook(seat);
+if (q.has('shot')) document.body.classList.add('shot');   // review stills: no readout or report button
   ctx.onView?.(name);
 };
 

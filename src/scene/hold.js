@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { bake, Box, canvasTex, viewGate } from './util.js';
 import { loadJet } from './jet-load.js';
+import { addHoldCrew } from './hold-crew.js';
 
 const Y0 = -3.3, R = 1.75, CY = -2.0, Z0 = -27, Z1 = -2;   // floor height, tube radius and centre, fore and aft ends
 
@@ -44,8 +45,8 @@ export function create(ctx) {
   const a0 = Math.acos((Y0 - CY) / R);   // angle from the top down to the floor line
   const wall = new THREE.CylinderGeometry(R, R, L, 48, 1, true, -a0 + Math.PI, 2 * a0 - 2 * Math.PI + 2 * Math.PI);
   wall.rotateX(Math.PI / 2).translate(0, CY, (Z0 + Z1) / 2);
-  add(wall, new THREE.MeshStandardMaterial({ color: 0xa07068, map: quilt, roughness: 1, side: THREE.BackSide, emissive: 0x2a0805 }));
-  const fl = add(new THREE.PlaneGeometry(2 * Math.sqrt(R * R - (Y0 - CY) ** 2), L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a6a60, map: floor, roughness: 0.9, emissive: 0x120302 }));
+  add(wall, new THREE.MeshStandardMaterial({ color: 0x7c8088, map: quilt, roughness: 1, side: THREE.BackSide, emissive: 0x66708a, emissiveMap: quilt }));
+  const fl = add(new THREE.PlaneGeometry(2 * Math.sqrt(R * R - (Y0 - CY) ** 2), L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a6c70, map: floor, roughness: 0.9, emissive: 0x181a20, emissiveMap: floor }));
   fl.position.set(0, Y0, (Z0 + Z1) / 2);
 
   // Ribs (frames) every 1.5 m, the ceiling duct, and both end bulkheads (one draw).
@@ -95,13 +96,13 @@ export function create(ctx) {
   // Dim red ceiling lights (HDR, they glow in post) and the lit doorway down to the pod at the aft end.
   const lamps = [];
   for (let z = Z0 + 1.5; z < Z1; z += 3) for (const s of [-1, 1]) lamps.push([Box(0.18, 0.04, 0.35, 1), s * 0.55, CY + R - 0.12, z, 0, 0, s * 0.35]);
-  add(bake(lamps), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.12, 0.06) }));
+  add(bake(lamps), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.05, 0.03) }));
   const door = add(new THREE.PlaneGeometry(1.0, 2.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.18, 0.1) }));
   door.position.set(0, Y0 + 1.05, Z1 + 0.06);
 
   // One red point light that walks with the camera, so the nearest ribs and blankets catch the light.
-  const lamp = new THREE.PointLight(0xff3a22, 40, 18, 1.0);
-  root.add(lamp);
+  // Stage A (target frame 6): the live light is now the walker's flashlight (hold-crew.js), plus the sleeping loadmaster.
+  const crew = addHoldCrew(ctx, root, Y0);
   // Hide what can't be seen from inside a windowless tube (mountains, cloud, the night sky deck).
   // ...and no moonlight in here: only the red lamps light the hold.
   // Entering the hold saves the outside lights and hides the outside; leaving puts them back.
@@ -109,7 +110,7 @@ export function create(ctx) {
   const OUT = ['terrain', 'cloud'];
   const gate = viewGate(ctx, 'hold', root, () => {
     if (T.moonLight) { keep.moon = T.moonLight.intensity; keep.shadow = T.moonLight.castShadow; T.moonLight.intensity = 0; T.moonLight.castShadow = false; }
-    if (T.skyLight) { keep.sky = T.skyLight.intensity; T.skyLight.intensity = 0.5; }
+    if (T.skyLight) { keep.sky = T.skyLight.intensity; T.skyLight.intensity = 2.6; }   // Stage A: cool moonlit fill from the portholes
     for (const k of OUT) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
   }, () => {
     if (T.moonLight) { T.moonLight.intensity = keep.moon; T.moonLight.castShadow = keep.shadow; }
@@ -120,7 +121,7 @@ export function create(ctx) {
   return {
     update() {
       if (!gate()) return;
-      lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z + 4.5);
+      crew.update(1 / 30, performance.now() / 1000);
       for (const k of OUT) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;   // terrain arrives late
     },
   };
