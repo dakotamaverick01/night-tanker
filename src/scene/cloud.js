@@ -197,6 +197,7 @@ export function create(ctx) {
   haze.frustumCulled = false;
   haze.renderOrder = -8.5;   // drawn before the deck above it
   root.add(haze);
+  Object.assign(ctx.tint ||= {}, { wisps: mat, haze: hazeMat });   // dawn.js: time of day
 
   ctx.benchTargets.cloud = { object: root, label: 'Cloud hidden' };
 

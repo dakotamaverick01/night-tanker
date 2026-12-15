@@ -6,7 +6,7 @@
 // Cost target (final): about 40k triangles, 2 materials with 1K maps + 1 glowing panel texture, 1 live light
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bake, Box } from './util.js';
 import { noiseTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
@@ -14,14 +14,6 @@ import { noiseTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 const W0 = { D: 0.42, x: 0.46, top: 0.28, bot: -0.15 };
 const D = W0.D;                         // window plane distance from the eye, metres
 const OPEN = { x: W0.x, top: W0.top, bot: W0.bot };   // window opening, in the eye's frame
-
-// Bake a list of [geometry, x, y, z, rx, ry, rz] into one geometry: one draw per material.
-function bake(parts) {
-  const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
-  return mergeGeometries(parts.map(([g, x, y, z, rx = 0, ry = 0, rz = 0]) =>
-    g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), one))));
-}
-const Box = (w, h, d, s = 4) => new THREE.BoxGeometry(w, h, d, s, s, 1);
 
 // A gloved fist round a vertical grip (grip axis = local Y), sleeve running back towards the eye.
 function hand(right) {

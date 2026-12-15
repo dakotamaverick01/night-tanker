@@ -16,6 +16,7 @@ import * as leak from './scene/leak.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
+import * as dawn from './scene/dawn.js';
 import * as touch from './scene/touch.js';
 
 const LOOK_SPEED = 0.005;
@@ -71,6 +72,7 @@ const SCENE_MODULES = [
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
   ['turbulence', turbulence],
+  ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
   ['boom', boom],
   ...(seat.touch ? [['touch', touch]] : []),
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)

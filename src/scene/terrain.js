@@ -237,6 +237,7 @@ export function create(ctx) {
   root.add(mesh);
   ctx.scene.add(root);
   ctx.benchTargets.terrain = { object: root, label: 'Mountains hidden' };
+  (ctx.tint ||= {}).terrain = mat; ctx.terrainRoot = root;   // dawn.js: time of day; the far runway lives here
 
   const cam = new THREE.Vector3();
   return {

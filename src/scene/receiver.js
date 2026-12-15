@@ -31,7 +31,9 @@ export function create(ctx) {
   const sc = moon.shadow.camera;
   sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 40; sc.far = 125;
   moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
-  root.add(moon, aim, new THREE.HemisphereLight(0x3a4870, 0x0a0d16, 0.8));
+  const sky = new THREE.HemisphereLight(0x3a4870, 0x0a0d16, 0.8);
+  root.add(moon, aim, sky);
+  Object.assign(ctx.tint ||= {}, { moonLight: moon, skyLight: sky });   // dawn.js: time of day
 
   const name = JETS[new URLSearchParams(location.search).get('jet')] ? new URLSearchParams(location.search).get('jet') : 'a10';
   const J = JETS[name];
