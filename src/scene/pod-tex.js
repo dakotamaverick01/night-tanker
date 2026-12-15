@@ -20,7 +20,7 @@ export function noiseTex(size, base, vary, seed) {
 // Panel face: the strip of the boom operator's panel that shows between the window sill and the bottom of the
 // screen, 0.62 x 0.078 m (2048 x 256). DIALS = dial centres and radii in panel metres (x right, y up from the
 // centre), shared with pod.js so the needle meshes sit on them. LAMPS = the status lamp windows.
-export const PANEL = { w: 0.62, h: 0.078 };
+export const PANEL = { w: 0.88, h: 0.078 };   // wide strip, gauge row like the approved station still (B)
 export const DIALS = { elev: [-0.25, 0, 0.026], azim: [-0.17, 0, 0.026], tele: [0.17, 0, 0.026], press: [0.25, 0, 0.026] };
 export const LAMPS = [[-0.055, 0.017, 'READY'], [0, 0.017, 'CONTACT'], [0.055, 0.017, 'DISC']];
 
@@ -31,7 +31,7 @@ export function panelTex() {
   g.fillStyle = '#16181a'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '90,94,98'},0.12)`; g.fillRect(Math.random() * W, Math.random() * H, 3, 3); }
   g.strokeStyle = '#050607'; g.lineWidth = 6;   // sub-panel seams with screw heads
-  for (const x of [-0.21, -0.105, 0.105, 0.21]) { g.beginPath(); g.moveTo(px(x), 0); g.lineTo(px(x), H); g.stroke(); }
+  for (const x of [-0.29, -0.21, -0.105, 0.105, 0.21, 0.29]) { g.beginPath(); g.moveTo(px(x), 0); g.lineTo(px(x), H); g.stroke(); }
   g.fillStyle = '#3a3e42';
   for (const x of [-0.3, -0.12, 0.12, 0.3]) for (const y of [0.031, -0.031]) { g.beginPath(); g.arc(px(x), py(y), 8, 0, 7); g.fill(); }
   const glow = '#ff7a52', dim = '#c05a3c';
@@ -53,6 +53,20 @@ export function panelTex() {
   dial('azim', 'AZ', 12, 'L', 'R');
   dial('tele', 'TELE', 10, '0', '18');
   dial('press', 'PRESS', 8, '0', '80');
+  // Outer gauges (fixed needles, printed) and lamp clusters, as in the approved still.
+  const fixed = (x, r, label, a) => {
+    DIALS['_' + label] = [x, 0, r]; dial('_' + label, label, 8, '', '');
+    const cx = px(x), cy = py(0), R = r * S;
+    g.strokeStyle = '#ffd0a0'; g.lineWidth = 7; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8); g.stroke();
+    delete DIALS['_' + label];
+  };
+  fixed(-0.39, 0.022, 'FUEL', -2.2); fixed(-0.325, 0.02, 'HYD', -1.2); fixed(0.325, 0.02, 'ALT', -0.4); fixed(0.39, 0.022, 'IAS', 0.6);
+  const lampRow = (x0, cols) => cols.forEach((c, i) => {
+    const x = px(x0) + (i % 2) * 46, y = py(0.012) + Math.floor(i / 2) * 46;
+    g.fillStyle = '#000'; g.fillRect(x - 4, y - 4, 40, 40); g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 18; g.fillRect(x, y, 32, 32); g.shadowBlur = 0;
+  });
+  lampRow(-0.125, ['#3cff6a', '#3cff6a', '#2a3a2c', '#ffb030']);
+  lampRow(0.095, ['#ff3a20', '#2a2420', '#ffb030', '#3cff6a']);
   for (const [x, y, t] of LAMPS) {   // lamp housings; the glowing lenses are meshes (pod.js) so they can switch
     g.fillStyle = '#2a2d30'; g.fillRect(px(x) - 74, py(y) - 34, 148, 68);
     g.fillStyle = '#000'; g.fillRect(px(x) - 64, py(y) - 26, 128, 52);
@@ -78,4 +92,15 @@ export function counter() {
   };
   draw(0);
   return { tex, draw };
+}
+
+// Quilted insulation blanket round the window (diamond stitching, puffy shading). UVs in metres: repeat sets the size.
+export function quiltTex() {
+  const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(n / 2, n / 2, 10, n / 2, n / 2, n * 0.62);
+  gr.addColorStop(0, '#8a8478'); gr.addColorStop(1, '#3a3632');
+  g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  g.strokeStyle = '#1a1816'; g.lineWidth = 6;
+  g.beginPath(); g.moveTo(n / 2, 0); g.lineTo(n, n / 2); g.lineTo(n / 2, n); g.lineTo(0, n / 2); g.closePath(); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
