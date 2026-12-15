@@ -26,3 +26,10 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
   html.turn #turn { display: flex; position: fixed; inset: 0; z-index: 30; align-items: center; justify-content: center;
     background: #000; color: #dcd5c4; font: 17px system-ui, sans-serif; letter-spacing: .04em; }
 }
+
+/* Stage A: letterbox bars for the cinematic shots (main.js toggles body.bars). Slide in and out. */
+body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 12.5vh; background: #000; z-index: 5;
+  pointer-events: none; transition: transform 0.9s ease; }
+body::before { top: 0; transform: translateY(-100%); }
+body::after { bottom: 0; transform: translateY(100%); }
+body.bars::before, body.bars::after { transform: none; }

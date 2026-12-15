@@ -18,6 +18,7 @@ import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as dawn from './scene/dawn.js';
+import * as backdrop from './scene/backdrop.js';
 import * as cockpit from './scene/cockpit.js';
 import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
@@ -36,6 +37,8 @@ export const VIEWS = {
   cockpit: { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 },     // beat 1: jump seat behind the pilots
   hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
+  // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
+  moon: { x: 330, y: -24, z: 2, yaw: Math.PI / 2, pitch: 0.07, fov: 9, moon: [-1, 0.075, -0.045], moonSize: 1.6, backdrop: true, bars: true, solo: true, cloud: 0 },
 };
 
 const q = new URLSearchParams(location.search);
@@ -69,7 +72,7 @@ dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
 // Vertical field of view: 56° in the pod (window option B, owner 15 Dec), 50° elsewhere (about 90° across sideways).
-const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : v === 'receiver' ? 60 : 50);
+const fovOf = (v) => Number(q.get('fov')) || VIEWS[v]?.fov || (v === 'pod' ? 56 : v === 'receiver' ? 60 : 50);
 ctx.camera.fov = fovOf(viewName);
 ctx.camera.updateProjectionMatrix();
 
@@ -81,12 +84,14 @@ ctx.setView = (name) => {
   ({ yaw, pitch } = seat.ride && ctx.receiver?.seat ? ctx.receiver.seat : seat);
   ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
   ctx.touchOn = !!seat.touch;
+  applySeatLook(seat);
   ctx.onView?.(name);
 };
 
 const SCENE_MODULES = [
   ['night-sky', nightSky],
   ['terrain', terrain],
+  ['backdrop', backdrop],     // Stage A: painted ridges for telephoto shots only
   ['cloud', cloud],
   ['tanker', tanker],
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
@@ -103,6 +108,17 @@ const SCENE_MODULES = [
   ...(story ? [['director', director]] : []),   // director last: it reads everyone's state
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
+// Stage A: per-shot moon position and letterbox bars (the cinematic shots).
+const MOON0 = ctx.moonDir?.clone();
+function applySeatLook(s) {
+  if (ctx.moonDir && MOON0) s.moon ? ctx.moonDir.set(...s.moon).normalize() : ctx.moonDir.copy(MOON0);
+  document.body.classList.toggle('bars', !!s.bars);
+  ctx.moonScale = s.moonSize || 1;
+  ctx.backdrop = !!s.backdrop;   // backdrop.js: painted ridges for the telephoto shots
+  if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
+  if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }
+}
+applySeatLook(seat);
 const names = SCENE_MODULES.map(([n]) => n);
 if (seat.ride && ctx.receiver?.seat?.yaw !== undefined && camQ.length !== 5) ({ yaw, pitch } = ctx.receiver.seat);   // per-jet look
 

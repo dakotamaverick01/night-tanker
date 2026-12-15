@@ -38,15 +38,30 @@ void main() {
 }`;
 
 const MOON_FS = /* glsl */ `
+uniform sampler2D uTex; uniform float uLoaded;
 varying vec2 vU;
 void main() {
   vec2 d = (vU - 0.5) * 2.0;
   float r = length(d);
-  float disc = smoothstep(0.13, 0.115, r);
-  float mare = 0.86 + 0.14 * sin(d.x * 31.0 + 1.3) * sin(d.y * 27.0 - 0.4);
-  float halo = exp(-r * 4.2) * 0.55 + exp(-r * 13.0) * 0.6;
-  vec3 c = vec3(1.0, 0.97, 0.88) * disc * 2.2 * mare + vec3(0.55, 0.62, 0.8) * halo * (1.0 - disc);
+  float disc = smoothstep(0.13, 0.122, r);
+  vec3 tex = texture2D(uTex, d / 0.26 + 0.5).rgb;           // tools/sky.py: maria, craters, Tycho's rays
+  vec3 face = mix(vec3(0.9), pow(tex, vec3(1.5)) * 1.35, uLoaded);
+  float halo = exp(-r * 6.0) * 0.16 + exp(-r * 16.0) * 0.4;
+  vec3 c = vec3(1.0, 0.97, 0.9) * face * disc * 0.85 + vec3(0.55, 0.62, 0.8) * halo * (1.0 - disc);
   gl_FragColor = vec4(c, 1.0);
+}`;
+// Stage A: the Milky Way glow (tools/sky.py, equirectangular), dust lanes and all. One draw, fades with the stars.
+const MW_VS = /* glsl */ `
+varying vec3 vD;
+void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const MW_FS = /* glsl */ `
+uniform sampler2D uTex; uniform float uFade, uGain;
+varying vec3 vD;
+void main() {
+  vec3 d = normalize(vD);
+  vec2 uv = vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+  float hz = smoothstep(-0.04, 0.2, d.y);
+  gl_FragColor = vec4(texture2D(uTex, uv).rgb * uGain * uFade * hz, 1.0);
 }`;
 const PLAIN_VS = /* glsl */ `
 varying vec2 vU;
@@ -90,9 +105,9 @@ export function create(ctx) {
   ctx.scene.add(root);
 
   // 1. Stars.
-  const N = 1800;
+  const N = 3200;
   const pos = new Float32Array(N * 3), meta = new Float32Array(N * 2);
-  const band = new THREE.Vector3(0.35, 0.55, 0.76).normalize();   // Milky Way pole
+  const band = new THREE.Vector3(0.1, 0.6, -0.8).normalize();   // Milky Way pole (= tools/sky.py)
   const v = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
     const inBand = i < N * 0.45;
@@ -121,8 +136,19 @@ export function create(ctx) {
 
   // 2. Moon: low, behind us and a little to one side, so the rear gunner sees it over the cloud deck.
   const moonDir = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();
+  ctx.moonDir = moonDir;   // Stage A: the moon shot (main.js) moves it behind the tanker for that view only
+  const loader = new THREE.TextureLoader();
+  const moonU = { uTex: { value: null }, uLoaded: { value: 0 } };
+  loader.load('assets/sky/moon.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; moonU.uTex.value = t; moonU.uLoaded.value = 1; });
+  const mwU = { uTex: { value: null }, uFade: sMat.uniforms.uFade, uGain: { value: 0 } };
+  loader.load('assets/sky/milkyway.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mwU.uTex.value = t; mwU.uGain.value = 0.3; });
+  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.98, 32, 16), new THREE.ShaderMaterial({
+    uniforms: mwU, vertexShader: MW_VS, fragmentShader: MW_FS, side: THREE.BackSide,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  mw.frustumCulled = false; mw.renderOrder = -10;
+  root.add(mw);
   const moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    vertexShader: PLAIN_VS, fragmentShader: MOON_FS,
+    uniforms: moonU, vertexShader: PLAIN_VS, fragmentShader: MOON_FS,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   }));
   moon.scale.setScalar(R * 0.24);
@@ -147,9 +173,9 @@ export function create(ctx) {
   return {
     update(dt, t) {
       const c = ctx.camera.position;
-      stars.position.copy(c);
+      stars.position.copy(c); mw.position.copy(c);
       moon.position.copy(c).addScaledVector(moonDir, R * 0.95);
-      moon.quaternion.copy(ctx.camera.quaternion);
+      moon.quaternion.copy(ctx.camera.quaternion); moon.scale.setScalar(R * 0.24 * (ctx.moonScale || 1));
       sMat.uniforms.uTime.value = t;
       // The deck is there on the way in, and gone before the run-up (travel = metres to the aiming point).
       const travel = ctx.raid ? ctx.raid.travel : 6000;
