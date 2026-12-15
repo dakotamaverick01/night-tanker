@@ -17,9 +17,11 @@ const A = 6000, B = 60000;     // stretch: x = A*u + B*u|u|^5 (u in -1..1) -> ~4
 const ALT = 7600;              // the jets' altitude above sea level (about FL250)
 const BASE = 1500 - ALT;       // valley floors, scene metres
 const DEM = { n: 768, half: 66000 };   // tools/dem.py grid (~172 m spacing)
-const NEAR = { n: 768, half: 16000 };  // also near-shade.jpg: tools/sat.py, real Sentinel-2 winter snow, moonlit, 16 m/px
+const NEAR = { n: 1000, half: 24000 };  // also near-shade.jpg: tools/sat.py, real Sentinel-2 winter snow, moonlit, 23 m/px
 let nearTex = null;  // hindukush-near.bin: the close range at ~42 m, for crisp gullies under the pod
-let dem = null, near = null;   // Int16Array of metres above sea level, filled in create()
+let dem = null, near = null, travel = 0;
+const SPEED = 100, START = -8000, END = 18000;   // apparent ground speed m/s (real ~200: slowed so a long pod scene
+// stays over the sharp satellite patch the pod looks down on); offset at each cut, easing to a stop near END   // Int16Array of metres above sea level, filled in create()
 const S = 3700 / (Math.SQRT2 * (A + B) + 2000);   // drawn scale about the camera
 const MOON = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();   // same as night-sky.js
 const LIT = new THREE.Vector3(-0.3, 0.6, 0.93).normalize();     // painted light on the range: the moon, raised so peaks read
@@ -211,7 +213,7 @@ export function create(ctx) {
   root.scale.setScalar(S);
   ctx.scene.add(root);
   ctx.terrainRoot = root;   // dawn.js: the far runway lives here
-  ctx.terrainHeight = (x, z) => (dem ? height(x, z, 200) : BASE);
+  ctx.terrainHeight = (x, z) => (dem ? height(x, z - travel, 200) : BASE);
   const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
   const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.jpg', import.meta.url).href);
   const p = Promise.all([bin('hindukush'), bin('hindukush-near'), img]).then(([a, b, t]) => {
@@ -224,11 +226,17 @@ export function create(ctx) {
   });
   (ctx.loading ||= []).push(p);
   const cam = new THREE.Vector3();
+  let lastView = null;
+  ctx.ground = { get travel() { return travel; }, set travel(v) { travel = v; } };   // read-only for others; shots set it
   return {
-    update() {
+    update(dt) {
+      // We're flying: the ground slides aft. Each cut to a new seat starts over the sharp satellite patch.
+      if (ctx.view !== lastView) { lastView = ctx.view; travel = START; }
+      travel += SPEED * Math.min(1, 0.15 + (END - travel) / 4000) * Math.min(dt, 0.1);
       // Drawn = eye + S * (true - eye): the range stays put in the world, scaled about wherever the camera is.
       ctx.camera.getWorldPosition(cam);
       root.position.copy(cam).multiplyScalar(1 - S);
+      root.position.z += travel * S;
     },
   };
 }

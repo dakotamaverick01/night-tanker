@@ -104,3 +104,25 @@ export function quiltTex() {
   g.beginPath(); g.moveTo(n / 2, 0); g.lineTo(n, n / 2); g.lineTo(n / 2, n); g.lineTo(0, n / 2); g.closePath(); g.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+// Side console face (still B): rows of toggle switches, rotary knobs, placards and a few lit lamps. 512 x 704.
+export function consoleTex(seed) {
+  const W = 512, H = 704, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  g.fillStyle = '#2b2f33'; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 176) {   // sub-panels with seams and screws
+    g.fillStyle = '#34393e'; g.fillRect(10, y + 8, W - 20, 160); g.strokeStyle = '#0c0d0e'; g.lineWidth = 4; g.strokeRect(10, y + 8, W - 20, 160);
+    g.fillStyle = '#5a6066'; for (const [x, yy] of [[22, 20], [W - 22, 20], [22, 156], [W - 22, 156]]) { g.beginPath(); g.arc(x, y + yy, 5, 0, 7); g.fill(); }
+    const kind = Math.floor(rnd() * 3);
+    for (let i = 0; i < 6; i++) {
+      const x = 60 + i * 78, cy = y + 96;
+      g.fillStyle = '#d8d4c8'; g.fillRect(x - 26, y + 30, 52, 10);   // placard (no readable text)
+      if (kind === 0) { g.fillStyle = '#111'; g.beginPath(); g.arc(x, cy, 26, 0, 7); g.fill(); g.fillStyle = '#9aa0a6'; g.fillRect(x - 3, cy - 24, 6, 20); }
+      else if (kind === 1) { g.fillStyle = '#101214'; g.fillRect(x - 12, cy - 12, 24, 24); g.fillStyle = '#c8ccd0'; g.fillRect(x - 4, cy - 40 + (rnd() < 0.5 ? 0 : 36), 8, 30); }
+      else { g.fillStyle = '#000'; g.fillRect(x - 18, cy - 14, 36, 28); const l = rnd(); g.fillStyle = l < 0.25 ? '#3cff6a' : l < 0.4 ? '#ffb030' : l < 0.5 ? '#ff3a20' : '#2a2622';
+        g.shadowColor = g.fillStyle; g.shadowBlur = 14; g.fillRect(x - 14, cy - 10, 28, 20); g.shadowBlur = 0; }
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}

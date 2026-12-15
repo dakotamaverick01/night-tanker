@@ -7,7 +7,7 @@
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
 import { bake, Box, viewGate } from './util.js';
-import { noiseTex, quiltTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
+import { noiseTex, quiltTex, consoleTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
 // in view, panel strip below). Camera 56° vertical in the pod (main.js). The real pod comes in NEON-002.
@@ -61,7 +61,6 @@ export function create(ctx) {
   add(bake([
     [Box(1.4, 0.05, 0.5), 0, 0.42, -0.45, 0.25],
     [Box(0.05, 1.2, 1.2), -0.75, -0.1, -0.2, 0, 0.35], [Box(0.05, 1.2, 1.2), 0.75, -0.1, -0.2, 0, -0.35],
-    [Box(0.42, 0.12, 0.5), -0.62, -0.5, -0.35, 0, 0, 0.35], [Box(0.42, 0.12, 0.5), 0.62, -0.5, -0.35, 0, 0, -0.35],
   ]), wall);
   add(frame(W, H, 0.09, T, 0.018).translate(0, 0, -D - T), new THREE.MeshStandardMaterial({ color: 0x9a8f86, map: quiltTex(), roughness: 1 }));   // quilted surround, rounded opening (still B)
   add(bake([[frame(OPEN.x + 0.05, 0.2, 0.11, 0.012, 0.006, OPEN.top + 0.04, OPEN.bot - 0.04), 0, 0, -D + 0.006]]), wall);   // raised metal bezel
@@ -111,6 +110,23 @@ export function create(ctx) {
   const chin = add(new THREE.TorusGeometry(0.09, 0.045, 24, 48, Math.PI), pad);
   chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.2, -0.1);   // just under the chin, below the frame
 
+  // Seen in the story's pull-back into the pod (wide shot): the padded couch the operator lies on, and the side
+  // consoles either side of it (still B). Out of frame once the eye is at the glass.
+  const wide = new THREE.Group(); root.add(wide);   // only drawn while the camera is pulled back
+  add(bake([[Box(0.5, 0.08, 1.2), 0, -0.44, 0.4], [Box(0.08, 0.12, 1.2), -0.25, -0.39, 0.4], [Box(0.08, 0.12, 1.2), 0.25, -0.39, 0.4]]), pad, wide);
+  // Quilted compartment round it all (open towards the window): walls, ceiling, floor.
+  const room = (w, h, x, y, z, rx, ry) => { const g = new THREE.PlaneGeometry(w, h); g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * (i % 2 ? h : w); }); return [g, x, y, z, rx, ry, 0]; };
+  add(bake([room(1.5, 1.3, -0.8, 0, 0.3, 0, Math.PI / 2), room(1.5, 1.3, 0.8, 0, 0.3, 0, -Math.PI / 2),
+    room(1.6, 1.5, 0, 0.62, 0.3, Math.PI / 2, 0), room(1.6, 1.5, 0, -0.62, 0.3, -Math.PI / 2, 0)]),
+    new THREE.MeshStandardMaterial({ color: 0x8a8076, map: quiltTex(), roughness: 1 }), wide);
+  const ctex = consoleTex(31), cons = [], backs = [];
+  for (const side of [-1, 1]) {
+    cons.push([new THREE.PlaneGeometry(0.36, 0.5), side * 0.66, -0.02, -0.3, 0, -side * 0.75, 0]);
+    backs.push([Box(0.4, 0.54, 0.06, 1), side * 0.685, -0.02, -0.325, 0, -side * 0.75, 0]);
+  }
+  add(bake(cons), new THREE.MeshStandardMaterial({ map: ctex, roughness: 0.7, emissiveMap: ctex, emissive: new THREE.Color(0.18, 0.15, 0.15) }), wide);
+  add(bake(backs), black, wide);
+
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
   const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
   flood.position.set(0, 0.35, 0.15); root.add(flood);
@@ -121,10 +137,13 @@ export function create(ctx) {
 
   const DEG = Math.PI / 180, sweep = (v) => -Math.PI * 0.75 + Math.PI * 1.5 * Math.max(0, Math.min(1, v));
   let blink = 0;
+  const eye = new THREE.Vector3();
   const gate = viewGate(ctx, 'pod', root);
   return {
     update(dt, t) {
       if (!gate()) return;
+      ctx.camera.getWorldPosition(eye); root.worldToLocal(eye);
+      stick.visible = lever.visible = !(wide.visible = eye.lengthSq() > 0.02);   // hands are the camera's own: hidden in the wide shot
       const B = ctx.boom, inp = ctx.boomInput;
       if (inp) stick.rotation.set(0.15 - (inp.y || 0) * 0.25, 0, -0.1 - (inp.x || 0) * 0.25);
       if (!B) return;
