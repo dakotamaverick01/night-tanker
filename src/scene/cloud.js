@@ -193,13 +193,17 @@ export function create(ctx) {
     vertexShader: HAZE_VS, fragmentShader: HAZE_FS, ...blend,
   });
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600).rotateX(-Math.PI / 2), hazeMat);
-  haze.position.y = -1000;
+  haze.position.y = -5600;   // valley haze, under the cloud deck
   haze.frustumCulled = false;
   haze.renderOrder = -8.5;   // drawn before the deck above it
   root.add(haze);
+  Object.assign(ctx.tint ||= {}, { wisps: mat, haze: hazeMat });   // dawn.js: time of day
 
   ctx.benchTargets.cloud = { object: root, label: 'Cloud hidden' };
+  if (new URLSearchParams(location.search).get('clouds') === '0') root.visible = false;   // review: mountains alone
 
+  // How much near cloud: thin on a clear night (owner's photo, 15 Dec); the story turns it up for the A-10 drag.
+  ctx.weather ||= { cloud: 0.3 };
   const cam = new THREE.Vector3();
   const order = cl.slice();
   return {
@@ -215,11 +219,11 @@ export function create(ctx) {
         c.d = c.p.distanceToSquared(cam);
       }
       order.sort((a, b) => b.d - a.d);   // back to front
-      const A = iA.array, B = iB.array;
+      const A = iA.array, B = iB.array, amt = ctx.weather.cloud;
       for (let i = 0; i < COUNT; i++) {
         const c = order[i];
         A[i * 4] = c.p.x; A[i * 4 + 1] = c.p.y; A[i * 4 + 2] = c.p.z; A[i * 4 + 3] = c.size;
-        B[i * 4] = c.roll; B[i * 4 + 1] = c.op; B[i * 4 + 2] = c.aspect; B[i * 4 + 3] = c.cell;
+        B[i * 4] = c.roll; B[i * 4 + 1] = c.op * amt; B[i * 4 + 2] = c.aspect; B[i * 4 + 3] = c.cell;
       }
       iA.needsUpdate = true;
       iB.needsUpdate = true;

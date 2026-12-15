@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
-const PIVOT = new THREE.Vector3(0, -2.6, 3.6);     // hinge under the tail, just aft of and below the pod window
+const PIVOT = new THREE.Vector3(0, -2.95, 1.2);    // hinge under the tail, just aft of and below the pod window (owner 15 Dec: was end-on)
 const FIXED = 8.2;                                 // outer tube, metres
 const EXT_MAX = 5.5;                               // telescope travel, metres (about 18 ft)
 const LIMIT = { elevMin: 5 * DEG, elevMax: 50 * DEG, azim: 30 * DEG };         // where the boom can go

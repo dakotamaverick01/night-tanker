@@ -15,7 +15,7 @@ export const NIGHT = {
   threshold: 0.34, knee: 0.10, bloom: 0.62,
   halation: 0.55, halTint: [1.0, 0.34, 0.12],
   lift: -0.006, gamma: 1.05, gain: 1.10, contrast: 1.14,
-  sat: 0.50, satHi: 0.95,                 // saturation in the dark / in the bright
+  sat: 0.68, satHi: 0.95,                 // saturation in the dark / in the bright
   shadowTint: [0.80, 0.93, 1.08], highlightTint: [1.12, 1.03, 0.86],
   vigInner: 0.15, vigOuter: 0.64, vigStrength: 0.46,
   chroma: 0.0022, grain: 0.10, flicker: 0.012,

@@ -1,19 +1,28 @@
-// Painted moonlit mountains (NEON-001 item 7): a range ~2-3 km below, filling the lower view to the horizon.
+// Painted moonlit mountains: the REAL Hindu Kush (owner 15 Dec), from public elevation data baked by tools/dem.py into
+// assets/terrain/hindukush.bin: the mouth of the Panjshir, flying south-west home to Bagram (ahead, ~47 km), the high
+// range aft under the boom pod. Peaks 2-3.5 km below the jets (flying at ALT), valleys 5-6 km.
 // One height grid (256x256 segments = 131k triangles, 1 draw, 0 lights) with a 2048² colour texture painted in code
-// (baked moonlight, cast shadows, snow on the ridges, brush strokes) and its own exponential haze.
+// (baked moonlight, cast shadows, gullies, snow, faint brush dabs), its own haze, and village lights (1 draw).
 // Trick: the grid is built at true size (out to ~66 km, spacing stretched away from the centre so the edge sits
 // ~2° below the horizon) and drawn scaled down about the camera so it fits inside the far plane (4000). Scaling
 // about the eye leaves the picture unchanged; the terrain is drawn first and then clears depth, so everything
 // else (jets, clouds, the night-sky deck, haze) always draws over it, as it would at its true distance.
 import * as THREE from 'three';
+import { villages } from './villages.js';
 
 const N = 256;                 // geometry segments per side
 const HN = 512;                // height / shading grid (texture base) segments per side
 const TEX = 2048;
 const A = 6000, B = 60000;     // stretch: x = A*u + B*u|u|^5 (u in -1..1) -> ~47 m spacing near, 66 km edge
-const BASE = -2600, TOP = -1500;
+const ALT = 7600;              // the jets' altitude above sea level (about FL250)
+const BASE = 1500 - ALT;       // valley floors, scene metres
+const DEM = { n: 768, half: 66000 };   // tools/dem.py grid (~172 m spacing)
+const NEAR = { n: 768, half: 16000 };  // also near-shade.jpg: tools/sat.py, real Sentinel-2 winter snow, moonlit, 16 m/px
+let nearTex = null;  // hindukush-near.bin: the close range at ~42 m, for crisp gullies under the pod
+let dem = null, near = null;   // Int16Array of metres above sea level, filled in create()
 const S = 3700 / (Math.SQRT2 * (A + B) + 2000);   // drawn scale about the camera
 const MOON = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();   // same as night-sky.js
+const LIT = new THREE.Vector3(-0.3, 0.6, 0.93).normalize();     // painted light on the range: the moon, raised so peaks read
 
 const stretch = (u) => A * u + B * u * Math.abs(u) ** 5;
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -46,26 +55,26 @@ function gnoise(x, y) {
   return ((a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v) * 1.4;
 }
 
-// Height (true metres) at true world x, z. `foot` = sample spacing: octaves finer than that fade out (no aliasing).
+// Height (scene metres) at true world x, z: the real ground (bilinear), plus fine ridged detail below the data's
+// ~170 m spacing. `foot` = sample spacing: detail finer than that fades out (no aliasing).
+function sample(G, D, x, z) {
+  const g = (D.n - 1) / (2 * D.half);
+  const fx = Math.min(D.n - 1.001, Math.max(0, (x + D.half) * g)), fz = Math.min(D.n - 1.001, Math.max(0, (z + D.half) * g));
+  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * D.n + i;
+  return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + D.n] * (1 - u) + G[k + D.n + 1] * u) * v;
+}
 function height(x, z, foot) {
-  const px = x / 6000, pz = z / 6000;
-  const wx = px + (vnoise(px * 0.7 + 3.1, pz * 0.7) - 0.5) * 0.9;
-  const wz = pz + (vnoise(px * 0.7, pz * 0.7 + 8.3) - 0.5) * 0.9;
-  const mass = vnoise(px * 0.35 + 11, pz * 0.35 - 4);
-  let sum = 0, amp = 0.55, f = 1, w = 1, norm = 0;
-  for (let o = 0; o < 8; o++) {
-    const lam = 6000 / f;
-    const fade = sstep(2.5 * foot, 5 * foot, lam);
+  let h = sample(dem, DEM, x, z);
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  if (near && e < NEAR.half) h += (sample(near, NEAR, x, z) - h) * sstep(NEAR.half, NEAR.half - 2500, e);
+  let d = 0, amp = e < NEAR.half ? 60 : 70, f = 1 / 500;
+  for (let o = 0; o < 5; o++) {
+    const fade = sstep(2.5 * foot, 5 * foot, 1 / f);
     if (fade <= 0) break;
-    let r = 1 - Math.abs(gnoise(wx * f + o * 17.3, wz * f - o * 9.1));
-    r = r * r * w;
-    w = Math.min(1, r * 2.0);
-    sum += r * amp * fade; norm += amp;
-    amp *= 0.52; f *= 2.03;
+    const r = 1 - Math.abs(gnoise(x * f + o * 17.3, z * f - o * 9.1));
+    d += (r * r - 0.45) * amp * fade; amp *= 0.5; f *= 2.1;
   }
-  const k = Math.min(1, Math.max(0, sum - 0.12) / 0.6 * (0.55 + 0.8 * mass));
-  // Matte-painting cheat: far ranges stand taller, so the skyline below the horizon is jagged, not a flat plain.
-  return Math.min(-650, BASE + (TOP - BASE) * k * (1 + 1.7 * sstep(6000, 45000, Math.hypot(x, z))));
+  return h - ALT + d;
 }
 
 function bakeHeights() {
@@ -85,7 +94,7 @@ function bakeHeights() {
 function bakeShade(H, X) {
   const n = HN + 1, out = new Uint8ClampedArray(n * n * 4);
   // Cast shadows: march from the moon side (+z) toward -z per column, the shadow line falling at the moon's slope.
-  const tanE = MOON.y / Math.hypot(MOON.x, MOON.z);
+  const tanE = LIT.y / Math.hypot(LIT.x, LIT.z);
   const shadow = new Float32Array(n * n);
   for (let i = 0; i < n; i++) {
     let sh = -1e9;
@@ -97,7 +106,7 @@ function bakeShade(H, X) {
     }
   }
   const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const SNOW_L = [205, 216, 240], SNOW_D = [48, 62, 104], ROCK_L = [78, 82, 98], ROCK_D = [18, 22, 40], VALLEY = [7, 9, 18];
+  const SNOW_L = [236, 242, 255], SNOW_D = [28, 46, 96], ROCK_L = [92, 90, 98], ROCK_D = [12, 15, 30], VALLEY = [8, 10, 20];   // photo of 15 Dec: white ridges, deep blue shade
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const k = j * n + i, i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, HN), j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, HN);
@@ -105,15 +114,19 @@ function bakeShade(H, X) {
       const gz = (H[j1 * n + i] - H[j0 * n + i]) / (X[j1] - X[j0]);
       const il = 1 / Math.hypot(gx, 1, gz), nx = -gx * il, ny = il, nz = -gz * il;
       const h = H[k];
-      let L = Math.max(0, nx * MOON.x + ny * MOON.y + nz * MOON.z) * 1.6 * (1 - 0.85 * shadow[k]);
+      let L = Math.max(0, nx * LIT.x + ny * LIT.y + nz * LIT.z) * 1.35 * (1 - 0.9 * shadow[k]);
       L = Math.min(1, L);
-      L = L + (Math.round(L * 4) / 4 - L) * 0.45;            // a painter's few values, not a smooth ramp
+      L = Math.pow(L, 1.7);                                   // crisp: bright faces pop, shade falls away            // a painter's few values, not a smooth ramp
+      const i2 = Math.max(i - 2, 0), i3 = Math.min(i + 2, HN), j2 = Math.max(j - 2, 0), j3 = Math.min(j + 2, HN);
+      const cav = h - (H[j * n + i2] + H[j * n + i3] + H[j2 * n + i] + H[j3 * n + i]) / 4;   // <0 in gullies, >0 on spurs
+      L *= Math.max(0.25, Math.min(1.25, 1 + cav / 45));      // dark gullies, bright spurs: the crisp look of the photo
       const steep = 1 - ny;
       const grain = vnoise(i * 0.21, j * 0.21) - 0.5;
-      const snow = sstep(-2050, -1820, h - 900 * sstep(6000, 45000, Math.hypot(X[i], X[j])) + grain * 220) * (1 - sstep(0.32, 0.55, steep + grain * 0.1));
+      const streak = vnoise(i * 0.9, j * 0.12) - 0.5;          // gullies: snow streaks down the steep faces
+      const snow = sstep(2050 - ALT, 2400 - ALT, h + grain * 250) * (1 - sstep(0.34, 0.6, steep + grain * 0.12 + streak * 0.4));
       let c = lerp3(lerp3(ROCK_D, ROCK_L, L), lerp3(SNOW_D, SNOW_L, L), snow);
-      const low = sstep(BASE, BASE + 450, h);
-      c = lerp3(VALLEY, c, 0.25 + 0.75 * low);
+      const low = sstep(BASE, BASE + 500, h);
+      c = lerp3(VALLEY, c, 0.35 + 0.65 * low);
       out[k * 4] = c[0]; out[k * 4 + 1] = c[1]; out[k * 4 + 2] = c[2]; out[k * 4 + 3] = 255;
     }
   }
@@ -132,8 +145,7 @@ function paint(H, X) {
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   g.drawImage(small, 0, 0, TEX, TEX);
-  // Brush strokes: short dabs along the contours (rock) or down the fall line (snow gullies), coloured from the
-  // painted base under them, so the surface reads as laid-in paint rather than a photo.
+  // Faint brush dabs along contours (rock) or down the fall line (snow), coloured from the base under them.
   let s = 777;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   g.lineCap = 'round';
@@ -148,7 +160,7 @@ function paint(H, X) {
     const len = 5 + rnd() * 14, w = 1.2 + rnd() * 3;
     const jit = (rnd() - 0.5) * 26;
     const r = base[k * 4] + jit, gg = base[k * 4 + 1] + jit, b = base[k * 4 + 2] + jit * 1.2;
-    g.strokeStyle = `rgba(${r | 0},${gg | 0},${b | 0},${0.35 + rnd() * 0.3})`;
+    g.strokeStyle = `rgba(${r | 0},${gg | 0},${b | 0},${0.18 + rnd() * 0.2})`;
     g.lineWidth = w;
     g.beginPath();
     g.moveTo(x - Math.cos(ang) * len * 0.5, y - Math.sin(ang) * len * 0.5);
@@ -160,11 +172,12 @@ function paint(H, X) {
 
 const VS = /* glsl */ `
 uniform float uS;
-varying vec2 vU;
+varying vec2 vU, vP;
 varying float vD, vH;
 varying vec3 vDir;
 void main() {
   vU = uv;
+  vP = position.xz;
   vH = position.y;
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec3 d = w.xyz - cameraPosition;
@@ -173,24 +186,54 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = /* glsl */ `
-uniform sampler2D uMap;
-uniform vec3 uMoon, uHaze, uGlow;
+uniform sampler2D uMap, uNear;
+uniform vec3 uMoon, uHaze, uGlow, uTint;
 uniform float uExp;
-varying vec2 vU;
+varying vec2 vU, vP;
 varying float vD, vH;
 varying vec3 vDir;
 void main() {
-  vec3 c = texture2D(uMap, vU).rgb * uExp;
+  vec2 q = vP / ${(2 * NEAR.half).toFixed(1)} + 0.5;   // the sharp satellite-snow patch under the jets
+  float e = max(abs(q.x - 0.5), abs(q.y - 0.5));
+  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e)) * uExp * uTint;
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
   vec3 haze = uHaze * (1.0 + 1.5 * low * low) + uGlow * pow(toMoon, 4.0) * low;
-  float f = 1.0 - exp(-vD / 13000.0);
-  f = max(f, (1.0 - smoothstep(-2600.0, -2150.0, vH)) * 0.45 * smoothstep(1500.0, 9000.0, vD));   // valley mist
+  float f = 1.0 - exp(-vD / 50000.0);
+  f = max(f, (1.0 - smoothstep(${(BASE).toFixed(1)}, ${(BASE + 600).toFixed(1)}, vH)) * 0.18 * smoothstep(4000.0, 15000.0, vD));   // valley mist
   gl_FragColor = vec4(mix(c, haze, clamp(f, 0.0, 1.0)), 1.0);
 }`;
 
 export function create(ctx) {
+  const root = new THREE.Group();
+  root.name = 'terrain';
+  root.scale.setScalar(S);
+  ctx.scene.add(root);
+  ctx.terrainRoot = root;   // dawn.js: the far runway lives here
+  ctx.terrainHeight = (x, z) => (dem ? height(x, z, 200) : BASE);
+  const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
+  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.jpg', import.meta.url).href);
+  const p = Promise.all([bin('hindukush'), bin('hindukush-near'), img]).then(([a, b, t]) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
+    nearTex = t;
+    dem = new Int16Array(a);
+    near = new Int16Array(b);
+    build(ctx, root);
+  });
+  (ctx.loading ||= []).push(p);
+  const cam = new THREE.Vector3();
+  return {
+    update() {
+      // Drawn = eye + S * (true - eye): the range stays put in the world, scaled about wherever the camera is.
+      ctx.camera.getWorldPosition(cam);
+      root.position.copy(cam).multiplyScalar(1 - S);
+    },
+  };
+}
+
+function build(ctx, root) {
   const { H, X } = bakeHeights();
   const n = N + 1, hn = HN + 1, step = HN / N;
   const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
@@ -222,7 +265,7 @@ export function create(ctx) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.26 },
+      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.64 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,
@@ -231,19 +274,10 @@ export function create(ctx) {
   mesh.frustumCulled = false;
   mesh.renderOrder = -100;     // first opaque draw...
   mesh.onAfterRender = (r) => r.clearDepth();   // ...then out of everyone's way (it is really 2+ km off)
-  const root = new THREE.Group();
-  root.name = 'terrain';
-  root.scale.setScalar(S);
   root.add(mesh);
-  ctx.scene.add(root);
   ctx.benchTargets.terrain = { object: root, label: 'Mountains hidden' };
-
-  const cam = new THREE.Vector3();
-  return {
-    update() {
-      // Drawn = eye + S * (true - eye): the range stays put in the world, scaled about wherever the camera is.
-      ctx.camera.getWorldPosition(cam);
-      root.position.copy(cam).multiplyScalar(1 - S);
-    },
-  };
+  (ctx.tint ||= {}).terrain = mat;   // dawn.js: time of day
+  const v = villages(H, X, HN, ALT, height);
+  root.add(v);
+  ctx.tint.villages = v.material;   // dawn.js fades them out
 }

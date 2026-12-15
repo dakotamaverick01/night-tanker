@@ -6,48 +6,41 @@
 // Cost target (final): about 40k triangles, 2 materials with 1K maps + 1 glowing panel texture, 1 live light
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
+import { bake, Box, viewGate } from './util.js';
+import { noiseTex, quiltTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 
-const D = 0.72;                         // window plane distance from the eye, metres
-const OPEN = { x: 0.5, top: 0.22, bot: -0.26 };   // window opening, in the eye's frame
+// Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
+// in view, panel strip below). Camera 56° vertical in the pod (main.js). The real pod comes in NEON-002.
+const W0 = { D: 0.42, x: 0.46, top: 0.28, bot: -0.15 };
+const D = W0.D;                         // window plane distance from the eye, metres
+const OPEN = { x: W0.x, top: W0.top, bot: W0.bot };   // window opening, in the eye's frame
 
-function noiseTex(size, base, vary, seed) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'), img = g.createImageData(size, size);
-  let s = seed;
-  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < size * size; i++) {
-    const v = base + (rnd() - 0.5) * vary;
-    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  // scuffs and panel lines
-  g.strokeStyle = `rgba(0,0,0,.35)`; g.lineWidth = 2;
-  for (let i = 0; i < 18; i++) { const y = rnd() * size; g.beginPath(); g.moveTo(0, y); g.lineTo(size, y + (rnd() - 0.5) * 8); g.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+// A wall with a rounded-rectangle hole (the window opening), extruded and bevelled. half = outer half-width;
+// h = outer half-height, or explicit outer top/bottom.
+function frame(half, h, r, depth, bevel, top = h, bot = -h) {
+  const o = new THREE.Shape();
+  o.moveTo(-half, bot); o.lineTo(half, bot); o.lineTo(half, top); o.lineTo(-half, top); o.lineTo(-half, bot);
+  const x0 = -OPEN.x, x1 = OPEN.x, y0 = OPEN.bot, y1 = OPEN.top, hole = new THREE.Path();
+  hole.moveTo(x0 + r, y0); hole.lineTo(x1 - r, y0); hole.quadraticCurveTo(x1, y0, x1, y0 + r); hole.lineTo(x1, y1 - r);
+  hole.quadraticCurveTo(x1, y1, x1 - r, y1); hole.lineTo(x0 + r, y1); hole.quadraticCurveTo(x0, y1, x0, y1 - r);
+  hole.lineTo(x0, y0 + r); hole.quadraticCurveTo(x0, y0, x0 + r, y0);
+  o.holes.push(hole);
+  return new THREE.ExtrudeGeometry(o, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 6 });
 }
 
-function panelTex() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
-  const g = c.getContext('2d');
-  g.fillStyle = '#121416'; g.fillRect(0, 0, 1024, 512);
-  const dial = (x, y, r, col) => {
-    g.fillStyle = '#050607'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r * 0.85, 2.4, 7.0); g.stroke();
-    for (let a = 2.4; a < 7; a += 0.35) { g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.7); g.lineTo(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85); g.stroke(); }
-    const a = 2.4 + Math.random() * 4; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75); g.stroke();
-  };
-  for (let i = 0; i < 7; i++) dial(80 + i * 140, 150, 52, i % 3 ? '#ffb070' : '#ff6a50');
-  // boom position indicator: a grid with a cross
-  g.strokeStyle = '#ffcf80'; g.lineWidth = 2; g.strokeRect(380, 260, 260, 200);
-  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(380 + i * 65, 260); g.lineTo(380 + i * 65, 460); g.stroke(); g.beginPath(); g.moveTo(380, 260 + i * 50); g.lineTo(640, 260 + i * 50); g.stroke(); }
-  g.fillStyle = '#ff7050'; g.font = 'bold 26px monospace';
-  for (const [t, x] of [['ELEV', 60], ['AZIM', 200], ['EXT', 700], ['FUEL', 850]]) g.fillText(t, x, 300);
-  g.fillStyle = '#ffd090'; for (let i = 0; i < 26; i++) g.fillRect(40 + i * 37, 480, 14, 10);
-  return new THREE.CanvasTexture(c);
+// A gloved fist round a vertical grip (grip axis = local Y), sleeve running back towards the eye.
+function hand(right) {
+  const s = right ? 1 : -1, parts = [];
+  parts.push([new THREE.SphereGeometry(0.042, 16, 12).scale(1, 1.15, 1.1), s * 0.012, 0.13, 0.01]);   // palm/back of hand
+  for (let i = 0; i < 4; i++) parts.push([new THREE.CapsuleGeometry(0.0105, 0.038, 4, 10), -s * 0.006, 0.165 - i * 0.022, -0.035, 0, 0, Math.PI / 2]);
+  parts.push([new THREE.CapsuleGeometry(0.012, 0.04, 4, 10), -s * 0.018, 0.19, -0.005, 0.5, 0, s * 0.9]);   // thumb over the top
+  parts.push([new THREE.CylinderGeometry(0.035, 0.038, 0.06, 14), s * 0.02, 0.09, 0.03, 0.9, 0, 0]);   // wrist/cuff
+  const glove = bake(parts);
+  const sleeve = bake([[new THREE.CylinderGeometry(0.046, 0.055, 0.5, 14, 1, true), s * 0.03, 0.02, 0.27, 1.25, 0, 0]]);
+  return { glove, sleeve };
 }
 
 export function create(ctx) {
-  if (ctx.view !== 'pod') return {};
   const V = { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6 };
   const root = new THREE.Group();
   root.position.set(V.x, V.y, V.z);
@@ -58,48 +51,65 @@ export function create(ctx) {
   const wall = new THREE.MeshStandardMaterial({ color: 0x5a6260, map: wallMap, roughnessMap: wallBump, roughness: 0.85, metalness: 0.15,
     bumpMap: wallBump, bumpScale: 0.6 });
   const pad = new THREE.MeshStandardMaterial({ color: 0x2a2624, map: wallMap, roughness: 0.95, bumpMap: wallBump, bumpScale: 1.2 });
-  const ptex = panelTex();
-  const panel = new THREE.MeshStandardMaterial({ color: 0x404448, map: ptex, emissiveMap: ptex, emissive: new THREE.Color(1.6, 1.2, 1.0), roughness: 0.6 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.55, metalness: 0.3 });
+  const glove = new THREE.MeshStandardMaterial({ color: 0x4a4636, map: wallMap, roughness: 0.95, bumpMap: wallBump, bumpScale: 1.5 });
+  const suit = new THREE.MeshStandardMaterial({ color: 0x3f4536, map: wallMap, roughness: 1, bumpMap: wallBump, bumpScale: 2 });
+  const add = (geo, mat, parent = root) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
 
-  const box = (w, h, d, mat, x, y, z, seg = 10) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, seg, seg, 2), mat);
-    m.position.set(x, y, z); root.add(m); return m;
-  };
-  // Window frame (around the opening) and the recess the glass sits in.
-  const W = 1.6, H = 0.9, T = 0.06;
-  box(W * 2, H - OPEN.top, T, wall, 0, OPEN.top + (H - OPEN.top) / 2, -D);
-  box(W * 2, H + OPEN.bot, T, wall, 0, OPEN.bot - (H + OPEN.bot) / 2, -D);
-  box(W - OPEN.x, OPEN.top - OPEN.bot, T, wall, -(OPEN.x + (W - OPEN.x) / 2), (OPEN.top + OPEN.bot) / 2, -D);
-  box(W - OPEN.x, OPEN.top - OPEN.bot, T, wall, OPEN.x + (W - OPEN.x) / 2, (OPEN.top + OPEN.bot) / 2, -D);
-  const R = 0.16;   // recess depth: four bevelled sides
-  box(OPEN.x * 2, 0.03, R, wall, 0, OPEN.top, -D - R / 2);
-  box(OPEN.x * 2, 0.03, R, wall, 0, OPEN.bot, -D - R / 2);
-  box(0.03, OPEN.top - OPEN.bot, R, wall, -OPEN.x, (OPEN.top + OPEN.bot) / 2, -D - R / 2);
-  box(0.03, OPEN.top - OPEN.bot, R, wall, OPEN.x, (OPEN.top + OPEN.bot) / 2, -D - R / 2);
+  // Shell: window frame and recess, overhead, side walls and consoles, in one draw.
+  const W = 1.6, H = 0.9, T = 0.06, R = 0.04, my = (OPEN.top + OPEN.bot) / 2, oh = OPEN.top - OPEN.bot;
+  add(bake([
+    [Box(1.4, 0.05, 0.5), 0, 0.42, -0.45, 0.25],
+    [Box(0.05, 1.2, 1.2), -0.75, -0.1, -0.2, 0, 0.35], [Box(0.05, 1.2, 1.2), 0.75, -0.1, -0.2, 0, -0.35],
+    [Box(0.42, 0.12, 0.5), -0.62, -0.5, -0.35, 0, 0, 0.35], [Box(0.42, 0.12, 0.5), 0.62, -0.5, -0.35, 0, 0, -0.35],
+  ]), wall);
+  add(frame(W, H, 0.09, T, 0.018).translate(0, 0, -D - T), new THREE.MeshStandardMaterial({ color: 0x9a8f86, map: quiltTex(), roughness: 1 }));   // quilted surround, rounded opening (still B)
+  add(bake([[frame(OPEN.x + 0.05, 0.2, 0.11, 0.012, 0.006, OPEN.top + 0.04, OPEN.bot - 0.04), 0, 0, -D + 0.006]]), wall);   // raised metal bezel
+  // Overhead switch row and the sill under the panel: small dark parts, one draw.
+  const sw = []; for (let i = 0; i < 14; i++) sw.push([Box(0.02, 0.03, 0.05, 1), -0.5 + i * 0.075, 0.39, -0.62]);
+  add(bake(sw), black);
 
   // Glass: faint smudges catching the red light. Transparent, so it costs a full-window blend (on purpose).
   const smudge = noiseTex(512, 40, 80, 23);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(OPEN.x * 2, OPEN.top - OPEN.bot),
+  const glass = add(new THREE.PlaneGeometry(OPEN.x * 2, oh),
     new THREE.MeshStandardMaterial({ color: 0x8fa0b8, alphaMap: smudge, transparent: true, opacity: 0.16, roughness: 0.2, metalness: 0.4, depthWrite: false }));
-  glass.position.set(0, (OPEN.top + OPEN.bot) / 2, -D - R * 0.8); root.add(glass);
+  glass.position.set(0, my, -D - R * 0.8);
 
-  // Instrument panel under the window, tilted up towards the eye; overhead switch panel; side walls.
-  const ip = box(1.5, 0.32, 0.05, panel, 0, OPEN.bot - 0.2, -D + 0.12, 6); ip.rotation.x = -0.75;
-  const oh = box(1.4, 0.05, 0.5, wall, 0, 0.42, -0.45); oh.rotation.x = 0.25;
-  for (let i = 0; i < 14; i++) box(0.02, 0.03, 0.05, panel, -0.5 + i * 0.075, 0.39, -0.62, 2);
-  const lw = box(0.05, 1.2, 1.2, wall, -0.75, -0.1, -0.2); lw.rotation.y = 0.35;
-  const rw = box(0.05, 1.2, 1.2, wall, 0.75, -0.1, -0.2); rw.rotation.y = -0.35;
-  // Side consoles with the controls: stick (right hand), telescope lever (left hand).
-  const lc = box(0.42, 0.12, 0.5, panel, -0.62, -0.5, -0.35, 6); lc.rotation.z = 0.35;
-  const rc = box(0.42, 0.12, 0.5, panel, 0.62, -0.5, -0.35, 6); rc.rotation.z = -0.35;
-  const stick = new THREE.Group();
-  stick.add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.22, 16, 8), wall));
-  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 8, 16), pad); grip.position.y = 0.14; stick.add(grip);
-  stick.position.set(0.52, -0.42, -0.42); root.add(stick);
-  const lever = stick.clone(); lever.position.set(-0.52, -0.42, -0.42); root.add(lever);
+  // The boom operator's panel under the window, tilted up towards the eye: printed face (dials, labels), live
+  // needles, status lamps and the offload counter on top of it (panel's own frame: x right, y up, z out).
+  const ptex = panelTex();
+  const panel = new THREE.Group();
+  panel.position.set(0, -0.165, -0.37); panel.rotation.x = -0.42; root.add(panel);   // faces the eye
+  add(new THREE.PlaneGeometry(PANEL.w, PANEL.h), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, map: ptex, roughness: 0.7,
+    emissiveMap: ptex, emissive: new THREE.Color(0.9, 0.55, 0.45) }), panel);
+  add(bake([[Box(PANEL.w + 0.04, PANEL.h + 0.03, 0.02, 1), 0, 0, -0.011]]), black, panel);
+  const needles = {};
+  const needleMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.3, 0.8) });
+  for (const [k, [x, y, r]] of Object.entries(DIALS)) {
+    const n = add(new THREE.BoxGeometry(0.003, r * 0.85, 0.002).translate(0, r * 0.42, 0), needleMat, panel);
+    n.position.set(x, y, 0.003); needles[k] = n;
+  }
+    const lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.038, 0.0155), new THREE.MeshBasicMaterial(), LAMPS.length);
+  const mm = new THREE.Matrix4(), off = new THREE.Color(0.05, 0.03, 0.02);
+  LAMPS.forEach(([x, y], i) => { lamps.setMatrixAt(i, mm.makeTranslation(x, y, 0.002)); lamps.setColorAt(i, off); });
+  panel.add(lamps);
+  const LAMP_ON = [new THREE.Color(1.5, 0.7, 0.08), new THREE.Color(0.1, 1.3, 0.3), new THREE.Color(1.8, 0.12, 0.08)];
+  const count = counter();
+  const cnt = add(new THREE.PlaneGeometry(0.075, 0.0186), new THREE.MeshBasicMaterial({ map: count.tex, color: new THREE.Color(1.6, 1.6, 1.6) }), panel);
+  cnt.position.set(0.02, -0.023, 0.002);
+
+  // Controls: flight control stick (right hand), telescope lever (left hand), each held by a gloved hand.
+  const ctl = (right) => {
+    const g = new THREE.Group(), s = right ? 1 : -1, h = hand(right);
+    add(bake([[new THREE.CylinderGeometry(0.012, 0.018, 0.12, 10), 0, 0.06, 0], [new THREE.CylinderGeometry(0.022, 0.024, 0.1, 14), 0, 0.15, 0]]), black, g);
+    add(h.glove, glove, g); add(h.sleeve, suit, g);
+    g.position.set(s * 0.3, -0.3, -0.31); g.rotation.set(0.15, 0, -s * 0.1);
+    root.add(g); return g;
+  };
+  const stick = ctl(true), lever = ctl(false);
   // Chin rest: the padded cup the operator rests on, bottom centre.
-  const chin = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.045, 24, 48, Math.PI), pad);
-  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.42, -0.3); root.add(chin);
+  const chin = add(new THREE.TorusGeometry(0.09, 0.045, 24, 48, Math.PI), pad);
+  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.2, -0.1);   // just under the chin, below the frame
 
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
   const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
@@ -107,13 +117,29 @@ export function create(ctx) {
 
   root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
   ctx.benchTargets.pod = { object: root, label: 'Pod inside hidden' };
-  ctx.pod = { stick, lever };   // touch/boom can move these later
+  ctx.pod = { stick, lever };
 
+  const DEG = Math.PI / 180, sweep = (v) => -Math.PI * 0.75 + Math.PI * 1.5 * Math.max(0, Math.min(1, v));
+  let blink = 0;
+  const gate = viewGate(ctx, 'pod', root);
   return {
-    update() {
+    update(dt, t) {
+      if (!gate()) return;
       const B = ctx.boom, inp = ctx.boomInput;
-      if (inp) { stick.rotation.set(-(inp.y || 0) * 0.3, 0, -(inp.x || 0) * 0.3); }
-      if (B) lever.rotation.x = -0.4 + (B.ext / (B.EXT_MAX || 5.5)) * 0.8;
+      if (inp) stick.rotation.set(0.15 - (inp.y || 0) * 0.25, 0, -0.1 - (inp.x || 0) * 0.25);
+      if (!B) return;
+      lever.rotation.x = 0.15 - 0.35 + (B.ext / (B.EXT_MAX || 5.5)) * 0.7;
+      needles.elev.rotation.z = -sweep(B.elev / (50 * DEG));
+      needles.azim.rotation.z = -sweep(0.5 + B.azim / (60 * DEG));
+      needles.tele.rotation.z = -sweep(B.ext / (B.EXT_MAX || 5.5));
+      needles.press.rotation.z = -sweep(B.state === 'contact' ? 0.62 + Math.sin(t * 3) * 0.02 : 0.05);
+      blink = B.state === 'contact' ? 0 : blink + dt;
+      const disc = B.disconnects > 0 && B.state !== 'contact' && blink < 2 && (t * 3) % 1 < 0.6;
+      lamps.setColorAt(0, B.state === 'ready' ? LAMP_ON[0] : off);
+      lamps.setColorAt(1, B.state === 'contact' ? LAMP_ON[1] : off);
+      lamps.setColorAt(2, disc ? LAMP_ON[2] : off);
+      lamps.instanceColor.needsUpdate = true;
+      count.draw(B.fuel);
     },
   };
 }

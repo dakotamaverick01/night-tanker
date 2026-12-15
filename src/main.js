@@ -11,11 +11,14 @@ import * as shake from './scene/shake.js';
 import * as terrain from './scene/terrain.js';
 import * as cloud from './scene/cloud.js';
 import * as tanker from './scene/tanker.js';
-import * as receiverA10 from './scene/receiver-a10.js';
+import * as receiver from './scene/receiver.js';
 import * as leak from './scene/leak.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
+import * as dawn from './scene/dawn.js';
+import * as cockpit from './scene/cockpit.js';
+import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
 
 const LOOK_SPEED = 0.005;
@@ -28,6 +31,8 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
+  cockpit: { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 },     // beat 1: jump seat behind the pilots
+  hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
 };
 
 const q = new URLSearchParams(location.search);
@@ -59,7 +64,8 @@ const releaseLook = (e) => { if (e.pointerId === lookId) lookId = null; };
 dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
-ctx.camera.fov = 50; // vertical; about 90° across on a phone held sideways
+// Vertical field of view: 56° in the pod (window option B, owner 15 Dec), 50° elsewhere (about 90° across sideways).
+ctx.camera.fov = Number(q.get('fov')) || (viewName === 'pod' ? 56 : 50);
 ctx.camera.updateProjectionMatrix();
 
 const SCENE_MODULES = [
@@ -67,16 +73,20 @@ const SCENE_MODULES = [
   ['terrain', terrain],
   ['cloud', cloud],
   ['tanker', tanker],
-  ['receiver', receiverA10],   // replaces starter.js (kept in the repo as the simple stand-in)
+  ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
   ['turbulence', turbulence],
+  ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
   ['boom', boom],
   ...(seat.touch ? [['touch', touch]] : []),
-  ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
+  ['pod', pod],
+  ['cockpit', cockpit],        // cockpit view only
+  ['hold', hold],              // hold view only                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['shake', shake],
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
 const names = SCENE_MODULES.map(([n]) => n);
+if (seat.ride && ctx.receiver?.seat?.yaw !== undefined && camQ.length !== 5) ({ yaw, pitch } = ctx.receiver.seat);   // per-jet look
 
 const post = createPost(ctx);
 ctx.renderFrame = () => post.render();
@@ -88,7 +98,13 @@ const autoRes = createAutoRes(ctx, post);   // locks a steady 30 (the project's 
 const report = createReport(ctx);           // one-tap "Copy results" for phone tests
 if (q.has('debug')) window.__tanker = ctx;
 
-document.getElementById('go').addEventListener('click', () => {
+// "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
+const go = document.getElementById('go');
+go.disabled = true; go.textContent = 'Loading…';
+Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'Tap to begin'; },
+  (e) => { go.textContent = 'Could not load: tap to reload'; go.disabled = false; go.onclick = () => location.reload(); console.error(e); });
+go.addEventListener('click', () => {
+  if (go.onclick) return;
   document.getElementById('start').remove();
   ctx.started = true;
   try { ctx.renderer.compile(ctx.scene, ctx.camera); } catch { /* best effort: build shaders now, not mid-look */ }
@@ -111,7 +127,8 @@ function frame(now) {
   if (seat.ride && ctx.receiver) {
     const g = ctx.receiver.group;
     g.updateMatrixWorld();
-    ridePos.set(seat.x, seat.y, seat.z);
+    const rs = ctx.receiver.seat || seat;   // each jet knows where its pilot's eye is
+    ridePos.set(rs.x, rs.y, rs.z);
     ctx.plane.worldToLocal(g.localToWorld(ridePos));
     ctx.camera.position.copy(ridePos);
     ctx.camera.rotation.set(pitch + g.rotation.x, yaw + g.rotation.y, g.rotation.z);
