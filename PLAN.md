@@ -8,6 +8,8 @@
 - **Stage 2: build it** (plan approved by the owner 15 Dec). Running now: first Meshy 3D jet,
   pod window mock-up still. Next: finish step 1 below.
 - Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.
+- Decided: pod window **option B** (`?win=b&fov=56`: eye ~0.42 m from the glass, window ~0.92 m wide, camera 56°
+  vertical; whole receiver in view, panel strip below). The real pod is built to that.
 
 ## The story (about 5 and a half minutes, can't be failed)
 1. Cockpit: night rendezvous, radio calls, receivers' lights appear (pilots seen from behind).
