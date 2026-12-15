@@ -8,6 +8,7 @@
 // about the eye leaves the picture unchanged; the terrain is drawn first and then clears depth, so everything
 // else (jets, clouds, the night-sky deck, haze) always draws over it, as it would at its true distance.
 import * as THREE from 'three';
+import { villages } from './villages.js';
 
 const N = 256;                 // geometry segments per side
 const HN = 512;                // height / shading grid (texture base) segments per side
@@ -16,7 +17,8 @@ const A = 6000, B = 60000;     // stretch: x = A*u + B*u|u|^5 (u in -1..1) -> ~4
 const ALT = 7600;              // the jets' altitude above sea level (about FL250)
 const BASE = 1500 - ALT;       // valley floors, scene metres
 const DEM = { n: 768, half: 66000 };   // tools/dem.py grid (~172 m spacing)
-const NEAR = { n: 768, half: 16000 };  // hindukush-near.bin: the close range at ~42 m, for crisp gullies under the pod
+const NEAR = { n: 768, half: 16000 };  // also near-shade.jpg: tools/sat.py, real Sentinel-2 winter snow, moonlit, 16 m/px
+let nearTex = null;  // hindukush-near.bin: the close range at ~42 m, for crisp gullies under the pod
 let dem = null, near = null;   // Int16Array of metres above sea level, filled in create()
 const S = 3700 / (Math.SQRT2 * (A + B) + 2000);   // drawn scale about the camera
 const MOON = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();   // same as night-sky.js
@@ -170,11 +172,12 @@ function paint(H, X) {
 
 const VS = /* glsl */ `
 uniform float uS;
-varying vec2 vU;
+varying vec2 vU, vP;
 varying float vD, vH;
 varying vec3 vDir;
 void main() {
   vU = uv;
+  vP = position.xz;
   vH = position.y;
   vec4 w = modelMatrix * vec4(position, 1.0);
   vec3 d = w.xyz - cameraPosition;
@@ -183,14 +186,16 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FS = /* glsl */ `
-uniform sampler2D uMap;
+uniform sampler2D uMap, uNear;
 uniform vec3 uMoon, uHaze, uGlow, uTint;
 uniform float uExp;
-varying vec2 vU;
+varying vec2 vU, vP;
 varying float vD, vH;
 varying vec3 vDir;
 void main() {
-  vec3 c = texture2D(uMap, vU).rgb * uExp * uTint;
+  vec2 q = vP / ${(2 * NEAR.half).toFixed(1)} + 0.5;   // the sharp satellite-snow patch under the jets
+  float e = max(abs(q.x - 0.5), abs(q.y - 0.5));
+  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e)) * uExp * uTint;
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
@@ -208,7 +213,11 @@ export function create(ctx) {
   ctx.terrainRoot = root;   // dawn.js: the far runway lives here
   ctx.terrainHeight = (x, z) => (dem ? height(x, z, 200) : BASE);
   const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
-  const p = Promise.all([bin('hindukush'), bin('hindukush-near')]).then(([a, b]) => {
+  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.jpg', import.meta.url).href);
+  const p = Promise.all([bin('hindukush'), bin('hindukush-near'), img]).then(([a, b, t]) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
+    nearTex = t;
     dem = new Int16Array(a);
     near = new Int16Array(b);
     build(ctx, root);
@@ -256,7 +265,7 @@ function build(ctx, root) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.52 }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.64 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,
@@ -268,39 +277,7 @@ function build(ctx, root) {
   root.add(mesh);
   ctx.benchTargets.terrain = { object: root, label: 'Mountains hidden' };
   (ctx.tint ||= {}).terrain = mat;   // dawn.js: time of day
-  const v = villages(H, X);
+  const v = villages(H, X, HN, ALT, height);
   root.add(v);
   ctx.tint.villages = v.material;   // dawn.js fades them out
-}
-
-// Village lights: little orange clusters strung along the valley floors (as in the owner's pod photo), 1 draw.
-// Drawn just before the terrain (renderOrder -101) and lifted a little, so ridges in front hide them.
-function villages(H, X) {
-  const n = HN + 1, pts = [], col = [];
-  let s = 4711;
-  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const lo = (i, j, r) => { let m = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) m = Math.min(m, H[(j + b) * n + i + a]); return m; };
-  for (let j = 6; j < HN - 6; j++) {
-    for (let i = 6; i < HN - 6; i++) {
-      const x = X[i], z = X[j], h = H[j * n + i];
-      if (Math.max(Math.abs(x), Math.abs(z)) > 45000 || h > 2300 - ALT) continue;
-      if (h - lo(i, j, 5) > 30 || rnd() > 0.05) continue;        // valley floor only, a few spots
-      const big = rnd() < 0.2, m = big ? 8 + rnd() * 20 : 1 + rnd() * 5, r = big ? 450 : 160;
-      for (let q = 0; q < m; q++) {
-        const px = x + (rnd() - 0.5) * r, pz = z + (rnd() - 0.5) * r;
-        pts.push(px, height(px, pz, 200) + 25, pz);
-        const k = 1.6 + rnd() * 2.4;
-        col.push(k, k * (0.42 + rnd() * 0.2), k * 0.1);
-      }
-      if (pts.length > 6000) break;
-    }
-    if (pts.length > 6000) break;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const p = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, transparent: true }));
-  p.frustumCulled = false;
-  p.renderOrder = -101;
-  return p;
 }
