@@ -5,7 +5,8 @@
 # Hindu Kush. Bagram's position in world km is printed (for the far runway).
 # Output: SIZE x SIZE little-endian int16 heights in metres above sea level, covering +-HALF_KM km in world X/Z,
 # row 0 = world z = -HALF_KM (ahead), column 0 = x = -HALF_KM. Not part of the site.
-# Usage: python3 tools/dem.py [out file]
+# Usage: python3 tools/dem.py [out file] [half size km]
+#   python3 tools/dem.py assets/terrain/hindukush.bin 66 ; python3 tools/dem.py assets/terrain/hindukush-near.bin 16
 import io, math, sys, urllib.request
 import numpy as np
 from PIL import Image
@@ -13,9 +14,9 @@ from PIL import Image
 BAGRAM = (34.946, 69.265)      # lat, lon (runway centre, approx.)
 HEADING = 223.0                # degrees true: south-west, straight at Bagram
 CENTRE = (35.25, 69.62)        # lat, lon of the aircraft
-HALF_KM = 66.0
+HALF_KM = float(sys.argv[2]) if len(sys.argv) > 2 else 66.0   # 66 = whole range (z10); 16 = sharp near grid (z12)
 SIZE = 768
-Z = 10                         # tile zoom: ~125 m per pixel at 35 N
+Z = 10 if HALF_KM > 30 else 12   # tile zoom: ~125 m / ~31 m per pixel at 35 N
 
 R_EARTH = 6371.0
 h = math.radians(HEADING)

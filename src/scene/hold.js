@@ -5,6 +5,7 @@
 // Built in the tanker's frame, drawn only in the hold view. Cost: 7 draws, ~10k triangles, 1 live light.
 import * as THREE from 'three';
 import { bake, Box, canvasTex } from './util.js';
+import { loadJet } from './jet-load.js';
 
 const Y0 = -3.3, R = 1.75, CY = -2.0, Z0 = -27, Z1 = -2;   // floor height, tube radius and centre, fore and aft ends
 
@@ -44,7 +45,7 @@ export function create(ctx) {
   const a0 = Math.acos((Y0 - CY) / R);   // angle from the top down to the floor line
   const wall = new THREE.CylinderGeometry(R, R, L, 48, 1, true, -a0 + Math.PI, 2 * a0 - 2 * Math.PI + 2 * Math.PI);
   wall.rotateX(Math.PI / 2).translate(0, CY, (Z0 + Z1) / 2);
-  add(wall, new THREE.MeshStandardMaterial({ color: 0xa07068, map: quilt, roughness: 1, side: THREE.BackSide, emissive: 0x1a0402 }));
+  add(wall, new THREE.MeshStandardMaterial({ color: 0xa07068, map: quilt, roughness: 1, side: THREE.BackSide, emissive: 0x2a0805 }));
   const fl = add(new THREE.PlaneGeometry(2 * Math.sqrt(R * R - (Y0 - CY) ** 2), L).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a6a60, map: floor, roughness: 0.9, emissive: 0x120302 }));
   fl.position.set(0, Y0, (Z0 + Z1) / 2);
 
@@ -56,14 +57,38 @@ export function create(ctx) {
   ribs.push([Box(3.6, 3.6, 0.1, 1), 0, CY, Z0], [Box(1.3, 3.6, 0.1, 1), -1.15, CY, Z1], [Box(1.3, 3.6, 0.1, 1), 1.15, CY, Z1], [Box(1.0, 1.4, 0.1, 1), 0, CY + 1.1, Z1]);
   add(bake(ribs), metal);
 
-  // Troop seats folded against both walls (red webbing) and one strapped cargo pallet (one draw each).
+  // Hand rails along both walls with gear hung on them, the ceiling light strip (one draw).
+  const rails = [[Box(0.36, 0.08, L, 1), 0, CY + R - 0.08, (Z0 + Z1) / 2]];
+  for (const s of [-1, 1]) {
+    rails.push([new THREE.CylinderGeometry(0.02, 0.02, L, 6).rotateX(Math.PI / 2), s * 1.5, CY + 0.25, (Z0 + Z1) / 2]);
+    for (let z = Z0 + 2.2; z < Z1 - 1; z += 2.7 + (z % 2)) {   // hanging bags and coiled cables
+      if ((z * 7 | 0) % 3) rails.push([new THREE.CapsuleGeometry(0.09, 0.22, 3, 8), s * 1.44, CY - 0.05, z]);
+      else rails.push([new THREE.TorusGeometry(0.16, 0.035, 6, 14), s * 1.45, CY - 0.05, z, 0, Math.PI / 2, 0]);
+    }
+  }
+  add(bake(rails), new THREE.MeshStandardMaterial({ color: 0x3c3f36, roughness: 0.9 }));
+
+  // Troop seats along both walls (red webbing), forward half; the Meshy props fill the rest (one draw each).
   const web = new THREE.MeshStandardMaterial({ color: 0x5a1c16, roughness: 1 });
   const seats = [];
-  for (const s of [-1, 1]) for (let z = Z0 + 3; z < Z1 - 6; z += 0.55) seats.push([Box(0.06, 0.55, 0.45, 1), s * 1.45, -2.65, z, 0, 0, s * 0.2]);
+  for (const s of [-1, 1]) for (let z = Z0 + 1; z < Z0 + 9; z += 0.55) seats.push([Box(0.06, 0.6, 0.46, 1), s * 1.42, -2.55, z, 0, 0, s * 0.12], [Box(0.45, 0.05, 0.42, 1), s * 1.18, -2.92, z]);
   add(bake(seats), web);
-  const cargo = new THREE.MeshStandardMaterial({ color: 0x4e4a3e, roughness: 0.9 });
-  add(bake([[Box(2.0, 0.1, 2.2, 1), 0, Y0 + 0.05, -13], [Box(1.8, 0.9, 1.0, 1), 0, Y0 + 0.55, -13.5], [Box(1.2, 0.7, 0.9, 1), -0.2, Y0 + 0.45, -12.5],
-    [Box(1.85, 0.03, 0.05, 1), 0, Y0 + 1.0, -13.5], [Box(0.05, 0.03, 2.2, 1), 0.5, Y0 + 1.02, -13]]), cargo);
+  // Meshy props (owner-approved hold reference): pallets under nets, a crew cot, gear stacks. Each loads once and
+  // is copied (copies share geometry and texture; one draw each). [name, x, z, yaw, size (longest side, m)]
+  const PLACE = [['pallet', -0.55, -15, 0, 2.1], ['pallet', 0.55, -11.5, 0.05, 2.1], ['pallet', -0.5, -7.5, -0.04, 2.0],
+    ['cot', 0.95, -18.5, Math.PI / 2, 1.9], ['gear', -1.05, -18.8, 0.3, 1.1], ['gear', 1.05, -6, -0.4, 1.1], ['gear', -1.1, -4.5, 0.2, 1.0]];
+  for (const name of new Set(PLACE.map((p) => p[0]))) {
+    const holder = new THREE.Group();
+    loadJet(ctx, name, holder, { roughness: 1 }, 'props').then((mesh) => {
+      const box = new THREE.Box3().setFromObject(mesh), size = box.getSize(new THREE.Vector3());
+      for (const [n, x, z, yaw, len] of PLACE) {
+        if (n !== name) continue;
+        const k = len / Math.max(size.x, size.z), c = mesh.clone();
+        c.scale.multiplyScalar(k); c.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
+        const g = new THREE.Group(); g.add(c); g.rotation.y = yaw; g.position.set(x, Y0, z); root.add(g);
+      }
+    }).catch(() => {});
+  }
 
   // Dim red ceiling lights (HDR, they glow in post) and the lit doorway down to the pod at the aft end.
   const lamps = [];
@@ -73,16 +98,16 @@ export function create(ctx) {
   door.position.set(0, Y0 + 1.05, Z1 + 0.06);
 
   // One red point light that walks with the camera, so the nearest ribs and blankets catch the light.
-  const lamp = new THREE.PointLight(0xff2a18, 16, 10, 1.3);
+  const lamp = new THREE.PointLight(0xff3a22, 40, 18, 1.0);
   root.add(lamp);
   // Hide what can't be seen from inside a windowless tube (mountains, cloud, the night sky deck).
   // ...and no moonlight in here: only the red lamps light the hold.
   if (ctx.tint?.moonLight) { ctx.tint.moonLight.intensity = 0; ctx.tint.moonLight.castShadow = false; }
-  if (ctx.tint?.skyLight) ctx.tint.skyLight.intensity = 0.15;
+  if (ctx.tint?.skyLight) ctx.tint.skyLight.intensity = 0.5;
   ctx.benchTargets.hold = { object: root, label: 'Hold hidden' };
   return {
     update() {
-      lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z - 1.5);
+      lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z + 4.5);
       for (const k of ['terrain', 'cloud']) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
     },
   };
