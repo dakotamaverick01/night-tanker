@@ -7,7 +7,8 @@
      Note for the build: it's hard to tell what to aim at; the story needs to teach it (beat 3, the F-15E).
   3. Stress test: built by Claude with helper agents during the 15 Dec crash push (brief `NEON-001` kept as the spec;
      Neon not used). Three views: `pod`, `receiver`, `chase`; `?contact=1` starts plugged in, `?turb=0..3`.
-     Waiting for the owner's warm soaks (hub SOAK 1–3), then budgets below.
+     Owner's warm soaks (15 Dec, pr 1.5): pod 10.1 ms, receiver 9.3 ms of 26. Chase skipped (same objects).
+     Pod interior stand-in added after (`pod.js`, +31 draws, 1 red live light); one quick POD CHECK left, then budgets.
 - Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
 - Asset list from Scout: project files, `research/scout-001-assets.md`.
 

@@ -14,6 +14,7 @@ import * as tanker from './scene/tanker.js';
 import * as receiverA10 from './scene/receiver-a10.js';
 import * as leak from './scene/leak.js';
 import * as turbulence from './scene/turbulence.js';
+import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as touch from './scene/touch.js';
 
@@ -71,6 +72,7 @@ const SCENE_MODULES = [
   ['turbulence', turbulence],
   ['boom', boom],
   ...(seat.touch ? [['touch', touch]] : []),
+  ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['shake', shake],
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
