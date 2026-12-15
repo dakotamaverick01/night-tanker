@@ -7,13 +7,26 @@
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
 import { bake, Box, viewGate } from './util.js';
-import { noiseTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
+import { noiseTex, quiltTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
 // in view, panel strip below). Camera 56° vertical in the pod (main.js). The real pod comes in NEON-002.
 const W0 = { D: 0.42, x: 0.46, top: 0.28, bot: -0.15 };
 const D = W0.D;                         // window plane distance from the eye, metres
 const OPEN = { x: W0.x, top: W0.top, bot: W0.bot };   // window opening, in the eye's frame
+
+// A wall with a rounded-rectangle hole (the window opening), extruded and bevelled. half = outer half-width;
+// h = outer half-height, or explicit outer top/bottom.
+function frame(half, h, r, depth, bevel, top = h, bot = -h) {
+  const o = new THREE.Shape();
+  o.moveTo(-half, bot); o.lineTo(half, bot); o.lineTo(half, top); o.lineTo(-half, top); o.lineTo(-half, bot);
+  const x0 = -OPEN.x, x1 = OPEN.x, y0 = OPEN.bot, y1 = OPEN.top, hole = new THREE.Path();
+  hole.moveTo(x0 + r, y0); hole.lineTo(x1 - r, y0); hole.quadraticCurveTo(x1, y0, x1, y0 + r); hole.lineTo(x1, y1 - r);
+  hole.quadraticCurveTo(x1, y1, x1 - r, y1); hole.lineTo(x0 + r, y1); hole.quadraticCurveTo(x0, y1, x0, y1 - r);
+  hole.lineTo(x0, y0 + r); hole.quadraticCurveTo(x0, y0, x0 + r, y0);
+  o.holes.push(hole);
+  return new THREE.ExtrudeGeometry(o, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 6 });
+}
 
 // A gloved fist round a vertical grip (grip axis = local Y), sleeve running back towards the eye.
 function hand(right) {
@@ -46,16 +59,12 @@ export function create(ctx) {
   // Shell: window frame and recess, overhead, side walls and consoles, in one draw.
   const W = 1.6, H = 0.9, T = 0.06, R = 0.04, my = (OPEN.top + OPEN.bot) / 2, oh = OPEN.top - OPEN.bot;
   add(bake([
-    [Box(W * 2, H - OPEN.top, T), 0, OPEN.top + (H - OPEN.top) / 2, -D],
-    [Box(W * 2, H + OPEN.bot, T), 0, OPEN.bot - (H + OPEN.bot) / 2, -D],
-    [Box(W - OPEN.x, oh, T), -(OPEN.x + (W - OPEN.x) / 2), my, -D],
-    [Box(W - OPEN.x, oh, T), OPEN.x + (W - OPEN.x) / 2, my, -D],
-    [Box(OPEN.x * 2, 0.03, R), 0, OPEN.top, -D - R / 2], [Box(OPEN.x * 2, 0.03, R), 0, OPEN.bot, -D - R / 2],
-    [Box(0.03, oh, R), -OPEN.x, my, -D - R / 2], [Box(0.03, oh, R), OPEN.x, my, -D - R / 2],
     [Box(1.4, 0.05, 0.5), 0, 0.42, -0.45, 0.25],
     [Box(0.05, 1.2, 1.2), -0.75, -0.1, -0.2, 0, 0.35], [Box(0.05, 1.2, 1.2), 0.75, -0.1, -0.2, 0, -0.35],
     [Box(0.42, 0.12, 0.5), -0.62, -0.5, -0.35, 0, 0, 0.35], [Box(0.42, 0.12, 0.5), 0.62, -0.5, -0.35, 0, 0, -0.35],
   ]), wall);
+  add(frame(W, H, 0.09, T, 0.018).translate(0, 0, -D - T), new THREE.MeshStandardMaterial({ color: 0x9a8f86, map: quiltTex(), roughness: 1 }));   // quilted surround, rounded opening (still B)
+  add(bake([[frame(OPEN.x + 0.05, 0.2, 0.11, 0.012, 0.006, OPEN.top + 0.04, OPEN.bot - 0.04), 0, 0, -D + 0.006]]), wall);   // raised metal bezel
   // Overhead switch row and the sill under the panel: small dark parts, one draw.
   const sw = []; for (let i = 0; i < 14; i++) sw.push([Box(0.02, 0.03, 0.05, 1), -0.5 + i * 0.075, 0.39, -0.62]);
   add(bake(sw), black);
