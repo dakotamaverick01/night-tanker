@@ -34,7 +34,7 @@ export const VIEWS = {
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
   cockpit: { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 },     // beat 1: jump seat behind the pilots
   hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
-  outside: { x: -70, y: 30, z: 150, yaw: -0.5, pitch: -0.12 },   // story: the one outside shot (beat 6)
+  outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
 };
 
 const q = new URLSearchParams(location.search);
@@ -179,6 +179,7 @@ function frame(now) {
   perf.update(dt);
   if (perfEl && perfEl.textContent && !perfEl.textContent.includes(' · view ')) perfEl.textContent += ` · view ${ctx.view}`;
   autoRes.update();
+  ctx.frameMs = performance.now() - f0;   // the story's per-beat timing
   report.update(dt, performance.now() - f0);
 }
 requestAnimationFrame(frame);

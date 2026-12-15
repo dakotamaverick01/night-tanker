@@ -70,6 +70,7 @@ export function create(ctx) {
   const B = ctx.boom = { state: 'ready', mode, elev: HOME.elev - 6 * DEG, azim: 4 * DEG, ext: 0.8, extWant: 0.8,
     fuel: 0, contacts: 0, disconnects: 0, msg: '', msgT: 0, ENV, EXT_MAX, LIMIT,
     assist: 0, fuelRate: 1800 / 60, locked: false, canContact: true, replay: null, on: null, placeReceiver,
+    release() { if (B.state === 'contact') disconnect('DISCONNECT'); },
     lower() { if (B.state === 'stowed') B.state = 'lowering'; },
     stow() { if (B.state === 'contact') disconnect(''); B.state = 'stowed'; },
     breakaway() { if (B.state === 'contact') disconnect('BREAKAWAY'); else say('BREAKAWAY'); B.extWant = 0; tElev = 22 * DEG;
@@ -156,6 +157,7 @@ export function create(ctx) {
       }
 
       pose(B.state === 'contact');
+      if (r) { tipOf(B.elev, B.azim, B.ext, tip); B.dist = tip.distanceTo(rec); }   // the story's "ten feet, five"
     },
   };
 
