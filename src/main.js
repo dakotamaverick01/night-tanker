@@ -17,6 +17,8 @@ import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as dawn from './scene/dawn.js';
+import * as cockpit from './scene/cockpit.js';
+import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
 
 const LOOK_SPEED = 0.005;
@@ -29,6 +31,8 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
+  cockpit: { x: 0.15, y: -1.15, z: -29.6, yaw: 0, pitch: -0.1 },     // beat 1: jump seat behind the pilots
+  hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
 };
 
 const q = new URLSearchParams(location.search);
@@ -75,7 +79,9 @@ const SCENE_MODULES = [
   ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
   ['boom', boom],
   ...(seat.touch ? [['touch', touch]] : []),
-  ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
+  ['pod', pod],
+  ['cockpit', cockpit],        // cockpit view only
+  ['hold', hold],              // hold view only                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['shake', shake],
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
