@@ -30,11 +30,11 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 | # | Time | Beat | View | Controls | Cost |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 0:00–0:55 | Customers | Tanker cockpit | None. Just look. | Medium |
-| 2 | 0:55–1:25 | Walk aft | Cargo hold, then boom pod | One tap: "Lower the boom". | Light |
-| 3 | 1:25–2:40 | First contact | Boom pod (you) | Full boom controls. Learn on the easy jet. | Medium |
-| 4 | 2:40–3:05 | The other side | Inside Brass 31, looking up | None. A replay of what you just did. | Heavy |
-| 5 | 3:05–4:40 | The leaker | Boom pod (you) | Full boom controls, in turbulence. Then just hold on. | Heavy (the stress test) |
-| 6 | 4:40–5:20 | Dawn | Boom pod, then outside | One action: slide the nozzle out. | Medium |
+| 2 | 0:55–1:35 | Walk aft | Cargo hold, then boom pod | One tap: "Lower the boom". | Light |
+| 3 | 1:35–2:50 | First contact | Boom pod (you) | Full boom controls. Learn on the easy jet. | Medium |
+| 4 | 2:50–3:15 | The other side | Inside Brass 31, looking up | None. A replay of what you just did. | Heavy |
+| 5 | 3:15–4:50 | The leaker | Boom pod (you) | Full boom controls, in turbulence. Then just hold on. | Heavy (the stress test) |
+| 6 | 4:50–5:30 | Dawn | Boom pod, then outside | One action: slide the nozzle out. | Medium |
 
 ## 1. Customers  (0:00–0:55, Tanker cockpit, Medium)
 **You do:** None. Just look.
@@ -62,13 +62,15 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: Fighters join on the tanker's wing to wait their turn, and break away to the right when full.*
 
-## 2. Walk aft  (0:55–1:25, Cargo hold, then boom pod, Light)
+## 2. Walk aft  (0:55–1:35, Cargo hold, then boom pod, Light)
 **You do:** One tap: "Lower the boom".
 
 **We see:**
 - The camera turns away from the pilots and walks back through the long cargo hold: red night lights, ribbed walls, a few strapped-down bags and pallets, your breath barely visible. It is loud and cold.
-- At the very back, a low opening in the floor. The camera drops down into the boom pod and lies flat on the couch, chin rest in front.
-- The pod window opens the world: the moon on the peaks, much closer than from the cockpit. Gloved hands come into frame on the panel; the panel lights up: boom gauges with green arcs, and a blue READY lamp.
+- Along the way: oxygen bottles and fire extinguishers clipped to the walls, a coiled interphone cord, the fuel tanks hidden under the floor, cargo rollers and tie-down rings underfoot, a parachute rack, a crew bag or two. Cables and pipes run along the ceiling.
+- At the very back, a low opening in the floor. The camera drops down into the boom pod: a tight metal bubble, three padded couches side by side (yours in the middle, the other two empty), the chin rest in front of you.
+- The pod comes alive around you: the boom panel under the window with its two boom-position gauges (green arcs for the safe zone, red limit marks), signal lamps (blue READY, green CONTACT, orange DISCONNECT), rows of knurled light knobs for the director lights, floodlight, nozzle light and belly lights, toggle switches with guards, the boom control stick on one side and the telescope lever on the other, an interphone box and an oxygen panel at the side. Night-vision-friendly LED floods glow dim.
+- Beyond it, the big rear window and the sighting door in the floor: the moon on the peaks, much closer than from the cockpit. Gloved hands come into frame and switch the panel on, one lamp at a time; the blue READY lamp ends up lit.
 - On screen, small: "Tap to lower the boom". One tap: a hydraulic groan and the boom swings down from under the tail into view, its nozzle light on.
 
 > **Boom** (intercom): Pilot, boom. In the pod.  
@@ -80,9 +82,11 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: The boom is flown by two small V-shaped wings on it; it feels a bit mushy and late, and the telescope hisses when it moves. That's the feel to aim for.*
 
+*Note: Panel layout and lamp colours come from a labelled photo of a real KC-135 boom panel (dossier, boom-ops.md). Which hand works which control isn't confirmed by any source; we use left thumb steer, right thumb nozzle as decided.*
+
 *Note: The tap is the first touch of the experience: small, satisfying, and it teaches that the screen does something.*
 
-## 3. First contact  (1:25–2:40, Boom pod (you), Medium)
+## 3. First contact  (1:35–2:50, Boom pod (you), Medium)
 **You do:** Full boom controls. Learn on the easy jet.
 
 **We see:**
@@ -112,7 +116,7 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: Can't fail: after about 25 seconds without contact, the nozzle is gently pulled toward the door. Fuel time is squeezed: a fighter really takes about 1,000 pounds a minute, so 10,000 pounds is 10 minutes; here it's about 40 seconds.*
 
-## 4. The other side  (2:40–3:05, Inside Brass 31, looking up, Heavy)
+## 4. The other side  (2:50–3:15, Inside Brass 31, looking up, Heavy)
 **You do:** None. A replay of what you just did.
 
 **We see:**
@@ -134,7 +138,7 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: This shot shows the tanker belly up close: the second-most expensive frame after beat 5.*
 
-## 5. The leaker  (3:05–4:40, Boom pod (you), Heavy (the stress test))
+## 5. The leaker  (3:15–4:50, Boom pod (you), Heavy (the stress test))
 **You do:** Full boom controls, in turbulence. Then just hold on.
 
 **We see:**
@@ -178,7 +182,7 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: Can't fail: with the latches locked you can't fall out, and his fuel never runs out. A couple of lines echo real crews from an Afghanistan save in the dossier, reworded.*
 
-## 6. Dawn  (4:40–5:20, Boom pod, then outside, Medium)
+## 6. Dawn  (4:50–5:30, Boom pod, then outside, Medium)
 **You do:** One action: slide the nozzle out.
 
 **We see:**
