@@ -23,3 +23,14 @@ Listen and pick on the phone: `reference/voices.html` (A / B / Neither per perso
 | Warden | af_nicole | am_adam |
 | Brass 31 | am_puck | am_fenrir |
 | Tusk 45 | am_adam | am_echo |
+
+# Test 2 (15 Dec 2026): `reference/voices2.html`
+Owner verdict on test 1: "all pretty bad", tones far too even. Test 2 changes:
+- **Chatterbox** (Resemble AI, MIT licence, `chatterbox-tts` 0.1.7) with an emotion setting per person,
+  run by Claude on CPU. Each person's timbre comes from a Kokoro reference clip (Claude-made, so no real
+  person's voice is copied). Chatterbox adds an inaudible watermark (Perth) to its output.
+- One voice per person: Pilot am_michael, Copilot am_liam, Boom am_eric, Warden af_nicole,
+  Brass 31 am_puck, Tusk 45 am_adam.
+- Much rougher radio: A = hard (500–2,700 Hz, heavy squash, clipping, light bit-crush, key click + squelch,
+  louder static); B = beat-up (narrower, harder, more static, random dropouts).
+- Scripts: `tools/voice2/` (`cbgen.py` in a venv with chatterbox-tts, then `vox2.py`). Needs setuptools<81.

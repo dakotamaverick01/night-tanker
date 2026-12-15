@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Tanker voices 2</title>
+<style>
+  body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 14px 120px; background: #05070b; color: #dcd5c4;
+    font: 16px/1.45 system-ui, sans-serif; }
+  h1 { font: normal 22px Georgia, serif; letter-spacing: .12em; margin: 4px 0 6px; }
+  p.how { margin: 0 0 10px; opacity: .85; font-size: 14px; }
+  .card { border: 1px solid #3a3a30; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; background: #0d1016; }
+  .card.done { border-color: #6c6; }
+  .role { font: normal 19px Georgia, serif; color: #c9a24a; } .desc { font-size: 14px; opacity: .8; }
+  .lines { font-size: 13px; opacity: .6; margin: 6px 0 8px; font-style: italic; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row button { flex: 1; padding: 12px 0; font-size: 15px; border-radius: 10px; border: 1px solid #444; background: #11151c; color: #ddd; }
+  .play button { background: #182030; color: #dfe8ff; border-color: #556; } .play button.on { background: #2b4a2b; }
+  .pick button.sel { background: #2b4a2b; border-color: #6c6; }
+  textarea { width: 100%; box-sizing: border-box; margin-top: 8px; min-height: 38px; font: 15px system-ui; background: #0a0c10;
+    color: #ddd; border: 1px solid #333; border-radius: 8px; padding: 6px 8px; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+    background: #0b0e14ee; border-top: 1px solid #333; display: flex; gap: 10px; align-items: center; }
+  #bar button { padding: 12px 20px; font-size: 16px; border-radius: 10px; border: 0; background: #c9a24a; color: #111; }
+  #count { flex: 1; font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<h1>NIGHT TANKER VOICES 2</h1>
+<p class="how">Test 2: a different free voice program that acts more (each person now has their own voice), and much rougher radio. <b>A</b> = hard radio, <b>B</b> = beat-up radio (more static and dropouts). Pick the one you like, or <b>Neither</b>. A note helps ("too fake", "great"). When done, tap <b>Copy</b> and paste it in the chat.</p>
+<div id="list"></div>
+<div id="bar"><span id="count"></span><button id="copy">Copy</button></div>
+<script>
+const R = [{"role": "Pilot", "desc": "Aircraft commander. Calm, dry.", "lines": ["Boom, pilot. Customers on the left wing. Head on back.", "He's got nobody else up here tonight. Hold him, boom."], "opts": [{"file": "pilot-a", "voice": "am_michael hard radio"}, {"file": "pilot-b", "voice": "am_michael beat-up radio"}]}, {"role": "Copilot", "desc": "Right seat. Younger, a little keyed up.", "lines": ["Lights to dim.", "Ridge line ahead! Light to moderate chop.", "Flaps two-zero. Speed coming back."], "opts": [{"file": "copilot-a", "voice": "am_liam hard radio"}, {"file": "copilot-b", "voice": "am_liam beat-up radio"}]}, {"role": "Boom (you)", "desc": "Short, precise, never rattled.", "lines": ["Brass three-one, cleared to precontact.", "Ten feet... five... hold there.", "Contact."], "opts": [{"file": "boom-a", "voice": "am_eric hard radio"}, {"file": "boom-b", "voice": "am_eric beat-up radio"}]}, {"role": "Warden", "desc": "AWACS controller, far away. Flat and fast.", "lines": ["Lantern five-one, Warden. Your receivers, Brass three-one, flight of two, two-seven-zero for thirty, climbing two-two thousand."], "opts": [{"file": "warden-a", "voice": "af_nicole hard radio"}, {"file": "warden-b", "voice": "af_nicole beat-up radio"}]}, {"role": "Brass 31", "desc": "Lead F-15E pilot. Relaxed, cheerful.", "lines": ["Lantern five-one, Brass three-one, two-ship, level two-two thousand, on time. Looking for one-zero-point-zero each.", "Three-one, contact. Taking gas!"], "opts": [{"file": "brass31-a", "voice": "am_puck hard radio"}, {"file": "brass31-b", "voice": "am_puck beat-up radio"}]}, {"role": "Tusk 45", "desc": "Hurt A-10 pilot. Steady voice, strain underneath.", "lines": ["Lantern, Tusk four-five. Visual. Streaming gas from the left wing... four hundred pounds.", "Engines are fine. That's about all that is.", "Tusk's off. Thanks, Lantern... that's a save."], "opts": [{"file": "tusk45-a", "voice": "am_adam hard radio"}, {"file": "tusk45-b", "voice": "am_adam beat-up radio"}]}];
+const KEY = 'nt-voices-v2';
+const st = JSON.parse(localStorage.getItem(KEY) || '{}');
+const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); count(); };
+let playing = null;
+for (const r of R) {
+  const c = document.createElement('div'); c.className = 'card';
+  c.innerHTML = '<div class="role"></div><div class="desc"></div><div class="lines"></div>' +
+    '<div class="row play"></div><div class="row pick"></div><textarea placeholder="Note (optional)"></textarea>';
+  c.querySelector('.role').textContent = r.role; c.querySelector('.desc').textContent = r.desc;
+  c.querySelector('.lines').textContent = r.lines.map(l => '"' + l + '"').join('  ');
+  const v = st[r.role] || {};
+  const pickRow = c.querySelector('.pick');
+  const picks = [...r.opts.map((o, i) => 'AB'[i]), 'Neither'];
+  r.opts.forEach((o, i) => {
+    const b = document.createElement('button'); b.textContent = '▶ ' + 'AB'[i];
+    const a = new Audio(); a.preload = 'none'; a.src = 'voices2/' + o.file + '.m4a';
+    b.onclick = () => { if (playing && playing !== a) playing.pause(); a.paused ? a.play() : a.pause(); };
+    a.onplay = () => { playing = a; b.classList.add('on'); };
+    a.onpause = a.onended = () => b.classList.remove('on');
+    c.querySelector('.play').append(b);
+  });
+  const btns = picks.map(p => {
+    const b = document.createElement('button'); b.textContent = p;
+    b.onclick = () => { st[r.role] = Object.assign(st[r.role] || {}, { p }); paint(); save(); };
+    pickRow.append(b); return b;
+  });
+  const paint = () => { const p = (st[r.role] || {}).p; btns.forEach(b => b.classList.toggle('sel', b.textContent === p)); c.classList.toggle('done', !!p); };
+  const t = c.querySelector('textarea'); t.value = v.n || '';
+  t.oninput = () => { st[r.role] = Object.assign(st[r.role] || {}, { n: t.value }); save(); };
+  paint(); document.getElementById('list').append(c);
+}
+function count() { document.getElementById('count').textContent = R.filter(r => st[r.role] && st[r.role].p).length + ' of ' + R.length + ' picked'; }
+count();
+document.getElementById('copy').onclick = async () => {
+  const lines = ['VOICES v2'];
+  for (const r of R) {
+    const v = st[r.role] || {}; const i = 'AB'.indexOf(v.p);
+    lines.push(r.role + ': ' + (v.p || '-') + (i >= 0 ? ' [' + r.opts[i].voice + ']' : '') + (v.n ? ' (' + v.n.replace(/\n/g, ' ') + ')' : ''));
+  }
+  const txt = lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); document.getElementById('copy').textContent = 'Copied'; }
+  catch (e) { prompt('Copy this:', txt); }
+};
+</script>
+</body>
+</html>
