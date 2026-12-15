@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Tanker · jet studio</title>
+<!-- Claude's review page for the jets' paint (jet-skin.js): one jet, moonlit, from a set angle. Not part of the story.
+     ?jet=a10|f15e|kc135  ?v=top|side|front|q34|pod|belly|tail|wing (or ?cam=x,y,z,tx,ty,tz)  ?skin=0 (Meshy only)
+     ?grid=1 (metre grid, for placing markings)  ?dawn=1 (warm low light)  ?fov=  -->
+<style>html,body{margin:0;height:100%;background:#05070c;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { loadJet } from '../src/scene/jet-load.js';
+import { skinJet } from '../src/scene/jet-skin.js';
+
+const q = new URLSearchParams(location.search);
+const name = q.get('jet') || 'a10';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = Number(q.get('exp')) || 1.6;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070a12);
+const ctx = { THREE, renderer, scene, loading: [], benchTargets: {} };
+
+const dawn = q.has('dawn');
+const moon = new THREE.DirectionalLight(dawn ? 0xffc79a : 0xbfcce8, dawn ? 3.2 : 3.0);
+moon.position.set(-400, dawn ? 160 : 600, 900).normalize().multiplyScalar(60);
+moon.castShadow = true;
+Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 });
+moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
+scene.add(moon, new THREE.HemisphereLight(dawn ? 0x8a7a80 : 0x3a4870, 0x0a0d16, dawn ? 1.2 : 0.8));
+
+const L = { a10: 16.3, f15e: 19.4, kc135: 41.4 }[name] || 18;
+const V = {   // camera position and target, in units of the jet's length (nose -Z, left wing -X, up +Y)
+  top: [[0, 2, 0.001], [0, 0, 0]], side: [[-2, 0, 0], [0, 0, 0]], front: [[0, 0, -2], [0, 0, 0]],
+  q34: [[-0.9, 0.45, -0.9], [0, 0, 0]], pod: [[0, 0.45, -1.2], [0, 0, 0.05]], belly: [[0, -1.6, 0.25], [0, 0, 0]],
+  tail: [[-0.6, 0.25, 0.9], [0, 0, 0.15]], wing: [[-0.25, 0.35, -0.45], [-0.3, 0, 0]],
+};
+const v = V[q.get('v')] || V.q34;
+const cq = (q.get('cam') || '').split(',').map(Number);
+const ortho = q.has('grid') && ['top', 'side', 'front'].includes(q.get('v'));
+const a = innerWidth / innerHeight;
+const cam = ortho ? new THREE.OrthographicCamera(-L * 0.6 * a, L * 0.6 * a, L * 0.6, -L * 0.6, 0.1, 400)
+  : new THREE.PerspectiveCamera(Number(q.get('fov')) || 35, a, 0.1, 800);
+if (cq.length === 6 && cq.every(Number.isFinite)) { cam.position.set(cq[0], cq[1], cq[2]); cam.lookAt(cq[3], cq[4], cq[5]); }
+else { cam.position.set(...v[0]).multiplyScalar(L); cam.lookAt(new THREE.Vector3(...v[1]).multiplyScalar(L)); }
+if (name === 'kc135') cam.position.z -= 0;   // the tanker is placed tail-at-origin by tools/jets.mjs; target its middle
+if (q.has('grid')) {
+  const g = new THREE.GridHelper(L * 1.4, Math.round(L * 1.4), 0xff3030, 0x30506a);
+  const pl = q.get('v') === 'side' ? 'x' : q.get('v') === 'front' ? 'z' : null;
+  if (pl === 'x') g.rotation.z = Math.PI / 2; if (pl === 'z') g.rotation.x = Math.PI / 2;
+  g.material.depthTest = false; g.renderOrder = 9; g.material.transparent = true; g.material.opacity = 0.5;
+  scene.add(g);
+}
+
+const holder = new THREE.Group();
+scene.add(holder);
+loadJet(ctx, name, holder, { a10: { metalness: 0.1, roughness: 1 }, f15e: { metalness: 0, roughness: 1 }, kc135: { metalness: 0.1, roughness: 0.65 } }[name]).then((mesh) => {
+  if (name === 'kc135') {   // centre the tanker for the studio
+    const b = new THREE.Box3().setFromObject(mesh), c = b.getCenter(new THREE.Vector3());
+    holder.position.set(-c.x, -c.y, -c.z);
+  }
+  if (q.get('skin') !== '0') skinJet(mesh, name, { renderer, damage: name === 'a10' });
+  renderer.render(scene, cam);
+  document.title = 'ready';
+});
+</script>
+</body>
+</html>

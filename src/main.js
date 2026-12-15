@@ -13,6 +13,7 @@ import * as cloud from './scene/cloud.js';
 import * as tanker from './scene/tanker.js';
 import * as receiver from './scene/receiver.js';
 import * as leak from './scene/leak.js';
+import * as jetSkin from './scene/jet-skin.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
@@ -90,6 +91,7 @@ const SCENE_MODULES = [
   ['tanker', tanker],
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
+  ['jet-skin', jetSkin],       // after the jets: paints markings, wear and the A-10's damage into their materials
   ['turbulence', turbulence],
   ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
   ['boom', boom],
