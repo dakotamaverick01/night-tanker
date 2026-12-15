@@ -39,8 +39,9 @@ function panelTex() {
     };
     const gauge = (x, y, r) => {
       g.fillStyle = '#060708'; g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.fill();
-      g.fillStyle = '#020203'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-      g.strokeStyle = '#9aa0a2'; g.lineWidth = 2;
+      g.fillStyle = '#071a0e';   // Stage A: green-lit faces
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.strokeStyle = '#6cf0a0'; g.lineWidth = 2.5;
       for (let a = 0; a < 6.2; a += 0.52) { g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); g.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); g.stroke(); }
       g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, y); const a = Math.random() * 6.28; g.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75); g.stroke();
     };
@@ -50,6 +51,7 @@ function panelTex() {
     }
     scr(760, 60, 250, 230, 'eng'); scr(1040, 60, 250, 230, 'eng'); scr(760, 330, 250, 230, 'fuel'); scr(1040, 330, 250, 230, 'eng');
     gauge(700, 140, 34); gauge(1350, 140, 34); gauge(700, 420, 34); gauge(1350, 420, 34);
+    for (let i = 0; i < 4; i++) gauge(790 + i * 156, 600, 30);   // Stage A: standby engine gauges under the screens
   });
 }
 
@@ -91,7 +93,7 @@ export function create(ctx) {
   const root = new THREE.Group();
   ctx.plane.add(root);
   const shell = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85, metalness: 0.12 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x090a0c, roughness: 0.88, metalness: 0.12 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.8, metalness: 0.1 });   // Stage A: a touch lighter so the flood models the pilots' backs
   // Fake cool moonlight rim on faces angled toward the windscreen (no new live light).
   const moonRim = new THREE.MeshStandardMaterial({ color: 0x2c3c50, emissive: 0x1c2c42, emissiveIntensity: 0.72, roughness: 0.55, metalness: 0.2 });
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); root.add(m); return m; };
@@ -118,9 +120,9 @@ export function create(ctx) {
   ];
 
   // Faces: main panel, overhead, glareshield controller — emissives halved so displays glow in the dark.
-  const face = (tex, w, h, glow) => add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x606468, map: tex,
-    emissiveMap: tex, emissive: new THREE.Color(glow, glow, glow), roughness: 0.6 }));
-  const ip = face(panelTex(), 2.4, 0.75, 0.48); ip.position.set(0, -2.02, Z + 0.32); ip.rotation.x = -0.12;
+  const face = (tex, w, h, glow, tint = [1, 1, 1]) => add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x606468, map: tex,
+    emissiveMap: tex, emissive: new THREE.Color(glow * tint[0], glow * tint[1], glow * tint[2]), roughness: 0.6 }));
+  const ip = face(panelTex(), 2.4, 0.75, 0.9, [0.85, 1.15, 0.9]); ip.position.set(0, -2.02, Z + 0.32); ip.rotation.x = -0.12;   // Stage A (frame 5): green-lit
   const ov = face(overheadTex(), 1.0, 1.1, 0.36); ov.position.set(0, -0.68, Z + 0.55); ov.rotation.x = 1.0;
   const mcp = face(mcpTex(), 1.2, 0.15, 0.42); mcp.position.set(0, -1.52, Z + 0.3); mcp.rotation.x = -0.35;
 
@@ -142,6 +144,11 @@ export function create(ctx) {
       [new THREE.TorusGeometry(0.106, 0.011, 6, 16, Math.PI), x, -1.5, z - 0.21, 0, Math.PI / 2, 0],
       [new THREE.CylinderGeometry(0.042, 0.042, 0.036, 10), x - 0.106, -1.53, z - 0.21, 0, 0, Math.PI / 2],
       [new THREE.CylinderGeometry(0.042, 0.042, 0.036, 10), x + 0.106, -1.53, z - 0.21, 0, 0, Math.PI / 2]);
+    // Stage A: arms. Both forearms forward to the yoke; the right-seat pilot's right hand rests on the throttles.
+    darkParts.push([new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), x - s * 0.2, -1.86, z - 0.38, 1.2, 0, s * 0.25],
+      [new THREE.CapsuleGeometry(0.045, 0.3, 4, 8), x - s * 0.2, -1.98, z - 0.62, 1.45, 0, 0]);
+    if (s > 0) darkParts.push([new THREE.CapsuleGeometry(0.05, 0.32, 4, 8), x - 0.2, -1.84, z - 0.35, 1.1, 0, 0.6],
+      [new THREE.CapsuleGeometry(0.045, 0.36, 4, 8), 0.18, -1.93, z - 0.55, 1.35, 0.9, 0], [Box(0.09, 0.05, 0.11, 1), 0.04, -1.9, Z + 0.95]);
     // Thin moonlit rim along shoulders and upper headset edge
     rims.push([new THREE.CapsuleGeometry(0.02, 0.24, 2, 6), x, -1.695, z - 0.22, 0, 0, Math.PI / 2],
       [new THREE.TorusGeometry(0.107, 0.006, 4, 12, Math.PI * 0.8), x, -1.495, z - 0.24, 0, 0, Math.PI * 0.1]);
@@ -153,7 +160,10 @@ export function create(ctx) {
   add(bake(rims), moonRim);
 
   // The flood: faint red fill only, shifted slightly aft to tint the bulkhead/bunk/breakers. Third and last live light.
-  const flood = new THREE.PointLight(0xff2c1a, 0.9, 4.5, 1.4);
+  // Stage A: the two red dome lights on the overhead that the frame has, glowing (no light: the flood does the work).
+  add(bake([[new THREE.SphereGeometry(0.045, 12, 8).scale(1, 0.45, 1), -0.42, -0.62, Z + 1.15], [new THREE.SphereGeometry(0.045, 12, 8).scale(1, 0.45, 1), 0.42, -0.62, Z + 1.15]]),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 0.35, 0.2) }));
+  const flood = new THREE.PointLight(0xff4a2a, 4.0, 5.0, 1.3);
   flood.position.set(0, -0.85, Z + 2.1); root.add(flood);
   ctx.benchTargets.cockpit = { object: root, label: 'Cockpit hidden' };
   const gate = viewGate(ctx, 'cockpit', root);

@@ -35,7 +35,7 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  cockpit: { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 },     // beat 1: jump seat behind the pilots
+  cockpit: { x: 0, y: -1.2, z: -29.95, yaw: 0, pitch: -0.17, fov: 62, moon: [0.2, 0.1, -1], moonSize: 1.7 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
   hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
