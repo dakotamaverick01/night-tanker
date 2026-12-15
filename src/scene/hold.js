@@ -4,7 +4,7 @@
 // bulkhead with the lit way down to the boom pod. Nothing outside is drawn from here (no windows worth it).
 // Built in the tanker's frame, drawn only in the hold view. Cost: 7 draws, ~10k triangles, 1 live light.
 import * as THREE from 'three';
-import { bake, Box, canvasTex } from './util.js';
+import { bake, Box, canvasTex, viewGate } from './util.js';
 import { loadJet } from './jet-load.js';
 
 const Y0 = -3.3, R = 1.75, CY = -2.0, Z0 = -27, Z1 = -2;   // floor height, tube radius and centre, fore and aft ends
@@ -33,7 +33,6 @@ function floorTex() {
 }
 
 export function create(ctx) {
-  if (ctx.view !== 'hold') return {};
   const root = new THREE.Group();
   ctx.plane.add(root);
   const L = Z1 - Z0, quilt = quiltTex(), floor = floorTex();
@@ -102,13 +101,24 @@ export function create(ctx) {
   root.add(lamp);
   // Hide what can't be seen from inside a windowless tube (mountains, cloud, the night sky deck).
   // ...and no moonlight in here: only the red lamps light the hold.
-  if (ctx.tint?.moonLight) { ctx.tint.moonLight.intensity = 0; ctx.tint.moonLight.castShadow = false; }
-  if (ctx.tint?.skyLight) ctx.tint.skyLight.intensity = 0.5;
+  // Entering the hold saves the outside lights and hides the outside; leaving puts them back.
+  const T = (ctx.tint ||= {}), keep = {};
+  const OUT = ['terrain', 'cloud'];
+  const gate = viewGate(ctx, 'hold', root, () => {
+    if (T.moonLight) { keep.moon = T.moonLight.intensity; keep.shadow = T.moonLight.castShadow; T.moonLight.intensity = 0; T.moonLight.castShadow = false; }
+    if (T.skyLight) { keep.sky = T.skyLight.intensity; T.skyLight.intensity = 0.5; }
+    for (const k of OUT) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
+  }, () => {
+    if (T.moonLight) { T.moonLight.intensity = keep.moon; T.moonLight.castShadow = keep.shadow; }
+    if (T.skyLight) T.skyLight.intensity = keep.sky;
+    for (const k of OUT) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = true;
+  });
   ctx.benchTargets.hold = { object: root, label: 'Hold hidden' };
   return {
     update() {
+      if (!gate()) return;
       lamp.position.set(0, CY + R - 0.4, ctx.camera.position.z + 4.5);
-      for (const k of ['terrain', 'cloud']) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;
+      for (const k of OUT) if (ctx.benchTargets[k]) ctx.benchTargets[k].object.visible = false;   // terrain arrives late
     },
   };
 }

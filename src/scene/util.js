@@ -16,3 +16,14 @@ export function canvasTex(w, h, draw, srgb = true) {
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+
+// Show `root` only while ctx.view === name (views can switch at run time: main.js setView). Call every frame;
+// returns true while active. Acts only when the view changes, so the ?bench hide switches still work.
+export function viewGate(ctx, name, root, enter, leave) {
+  let was = null;
+  return () => {
+    const on = ctx.view === name;
+    if (on !== was) { root.visible = on; if (on) enter?.(); else if (was) leave?.(); was = on; }
+    return on;
+  };
+}
