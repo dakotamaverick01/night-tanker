@@ -6,7 +6,7 @@
 // Cost target (final): about 40k triangles, 2 materials with 1K maps + 1 glowing panel texture, 1 live light
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
-import { bake, Box } from './util.js';
+import { bake, Box, viewGate } from './util.js';
 import { noiseTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
@@ -28,7 +28,6 @@ function hand(right) {
 }
 
 export function create(ctx) {
-  if (ctx.view !== 'pod') return {};
   const V = { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6 };
   const root = new THREE.Group();
   root.position.set(V.x, V.y, V.z);
@@ -113,8 +112,10 @@ export function create(ctx) {
 
   const DEG = Math.PI / 180, sweep = (v) => -Math.PI * 0.75 + Math.PI * 1.5 * Math.max(0, Math.min(1, v));
   let blink = 0;
+  const gate = viewGate(ctx, 'pod', root);
   return {
     update(dt, t) {
+      if (!gate()) return;
       const B = ctx.boom, inp = ctx.boomInput;
       if (inp) stick.rotation.set(0.15 - (inp.y || 0) * 0.25, 0, -0.1 - (inp.x || 0) * 0.25);
       if (!B) return;

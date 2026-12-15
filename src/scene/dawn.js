@@ -99,8 +99,9 @@ export function create(ctx) {
   return {
     update() {
       ctx.camera.getWorldPosition(dome.position);
-      if (!captured) { if (!ctx.loaded) return; capture(); }
-      if (ctx.tod !== last) { last = ctx.tod; apply(ctx.tod); }
+      if (!captured) { if (!ctx.loaded || ctx.view === 'hold') return; capture(); }
+      const tod = ctx.story?.dawn ?? ctx.tod;   // the story drives it once it exists; ?tod for review
+      if (tod !== last && ctx.view !== 'hold') { last = tod; apply(tod); }
     },
   };
 }
