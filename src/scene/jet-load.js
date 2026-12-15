@@ -6,12 +6,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const base = new URL('../../assets/jets/', import.meta.url);
+const base = new URL('../../assets/', import.meta.url);
 
 // Returns a promise of the jet's mesh, added to `parent` when it arrives. `look` tunes the Meshy material:
 // { metalness, roughness, colour } (Meshy's maps read too shiny and too pale under moonlight).
-export function loadJet(ctx, name, parent, look = {}) {
-  const p = loader.loadAsync(new URL(name + '.glb', base).href).then((gltf) => {
+// `dir`: assets sub-folder (jets, or props for the hold's Meshy props).
+export function loadJet(ctx, name, parent, look = {}, dir = 'jets') {
+  const p = loader.loadAsync(new URL(`${dir}/${name}.glb`, base).href).then((gltf) => {
     let mesh = null;
     gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
     gltf.scene.updateMatrixWorld(true);

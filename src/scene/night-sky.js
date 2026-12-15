@@ -18,12 +18,12 @@ function seeded(seed) {
 
 const STAR_VS = /* glsl */ `
 attribute vec2 aM;   // x = size, y = twinkle phase (negative = steady)
-uniform float uTime, uPr;
+uniform float uTime, uPr, uFade;
 varying float vA;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   float tw = aM.y < 0.0 ? 1.0 : 0.7 + 0.3 * sin(uTime * (2.0 + fract(aM.y) * 3.0) + aM.y * 9.0);
-  vA = tw * smoothstep(-0.06, 0.12, normalize(position).y);   // fade into the haze at the horizon
+  vA = uFade * tw * smoothstep(-0.06, 0.12, normalize(position).y);   // fade into the haze at the horizon; dawn fades all
   gl_PointSize = aM.x * uPr;
   gl_Position = projectionMatrix * mv;
 }`;
@@ -110,7 +110,7 @@ export function create(ctx) {
   sGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   sGeo.setAttribute('aM', new THREE.BufferAttribute(meta, 2));
   const sMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPr: { value: ctx.renderer.getPixelRatio() } },
+    uniforms: { uTime: { value: 0 }, uPr: { value: ctx.renderer.getPixelRatio() }, uFade: { value: 1 } },
     vertexShader: STAR_VS, fragmentShader: STAR_FS,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
   });
@@ -138,11 +138,12 @@ export function create(ctx) {
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2), cMat);
-  deck.position.y = -650;
+  deck.position.y = -4700;   // broken cloud in the Hindu Kush valleys, under the peaks (terrain.js: real ground)
   deck.frustumCulled = false;
   deck.renderOrder = -8;
   root.add(deck);
 
+  Object.assign(ctx.tint ||= {}, { stars: sMat, moon, deck: cMat });   // dawn.js: time of day
   return {
     update(dt, t) {
       const c = ctx.camera.position;

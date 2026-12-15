@@ -16,8 +16,10 @@ import * as leak from './scene/leak.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
+import * as dawn from './scene/dawn.js';
+import * as cockpit from './scene/cockpit.js';
+import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
-import * as dawn from './story/dawn.js';
 import * as director from './story/director.js';
 
 const LOOK_SPEED = 0.005;
@@ -30,11 +32,9 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  // Story seats (placeholders until the cockpit and hold modules set their own numbers): the jump seat behind
-  // the pilots, and the hold, where the walk aft starts. The director moves the camera along from these.
-  cockpit: { x: 0, y: -1.05, z: -30.2, yaw: 0, pitch: -0.05 },
-  hold: { x: 0, y: -1.7, z: -24, yaw: Math.PI, pitch: -0.05 },
-  outside: { x: -70, y: 30, z: 150, yaw: -0.5, pitch: -0.12 },   // the one outside shot (beat 6)
+  cockpit: { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 },     // beat 1: jump seat behind the pilots
+  hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
+  outside: { x: -70, y: 30, z: 150, yaw: -0.5, pitch: -0.12 },   // story: the one outside shot (beat 6)
 };
 
 const q = new URLSearchParams(location.search);
@@ -72,15 +72,13 @@ const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : 50);
 ctx.camera.fov = fovOf(viewName);
 ctx.camera.updateProjectionMatrix();
 
-// Cut to another seat at run time (the story director). Things that belong to one seat (pod interior, cockpit,
-// hold: their ctx.benchTargets) are hidden everywhere else; the boom touch layer is on only in the pod.
-const SEAT_PARTS = { pod: 'pod', cockpit: 'cockpit', hold: 'hold' };
+// Cut to another seat at run time (the story director). Pod, cockpit and hold show themselves from ctx.view;
+// the boom touch layer is on only in the pod.
 ctx.setView = (name) => {
   if (!VIEWS[name]) return;
   seat = VIEWS[name]; ctx.view = name;
   ({ yaw, pitch } = seat.ride && ctx.receiver?.seat ? ctx.receiver.seat : seat);
   ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
-  for (const [v, key] of Object.entries(SEAT_PARTS)) { const o = ctx.benchTargets[key]?.object; if (o) o.visible = v === name; }
   ctx.touchOn = !!seat.touch;
   ctx.onView?.(name);
 };
@@ -93,11 +91,14 @@ const SCENE_MODULES = [
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
   ['turbulence', turbulence],
+  ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
   ['boom', boom],
-  ...(seat.touch || story ? [['touch', touch]] : []),
+  ...(seat.touch || story ? [['touch', touch]] : []),   // story: built for the pod beats whatever the start seat
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
+  ['cockpit', cockpit],        // cockpit view only
+  ['hold', hold],              // hold view only
   ['shake', shake],
-  ...(story ? [['dawn', dawn], ['director', director]] : []),   // director last: it reads everyone's state
+  ...(story ? [['director', director]] : []),   // director last: it reads everyone's state
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
 const names = SCENE_MODULES.map(([n]) => n);
@@ -116,7 +117,7 @@ if (q.has('debug')) window.__tanker = ctx;
 // "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
 const go = document.getElementById('go');
 go.disabled = true; go.textContent = 'Loading…';
-Promise.all(ctx.loading || []).then(() => { go.disabled = false; go.textContent = 'Tap to begin'; },
+Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'Tap to begin'; },
   (e) => { go.textContent = 'Could not load: tap to reload'; go.disabled = false; go.onclick = () => location.reload(); console.error(e); });
 go.addEventListener('click', () => {
   if (go.onclick) return;

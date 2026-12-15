@@ -31,7 +31,9 @@ export function create(ctx) {
   const sc = moon.shadow.camera;
   sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 40; sc.far = 125;
   moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03;
-  root.add(moon, aim, new THREE.HemisphereLight(0x3a4870, 0x0a0d16, 0.8));
+  const sky = new THREE.HemisphereLight(0x3a4870, 0x0a0d16, 0.8);
+  root.add(moon, aim, sky);
+  Object.assign(ctx.tint ||= {}, { moonLight: moon, skyLight: sky });   // dawn.js: time of day
 
   // Both jets are built (the story flies the F-15E in beats 3-4 and the A-10 in 5-6); one shows at a time.
   // ?jet= picks which one shows first. ctx.jets = { a10, f15e }: each a Group holding the mesh (named after the

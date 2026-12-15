@@ -6,3 +6,5 @@ Only CC0, public domain (US government works) or CC-BY with credit. No game or f
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
 | `jets/kc135.glb`, `jets/f15e.glb`, `jets/a10.glb` | Made for this project in Meshy (image-to-3D from the project's own Meshy stills), trimmed by `tools/jets.mjs` | the project owner's Meshy account | Meshy paid-plan output, owned by the project |
+| `terrain/hindukush.bin` | Built by `tools/dem.py` from Terrain Tiles on AWS Open Data (https://registry.opendata.aws/terrain-tiles/), mainly SRTM | NASA/USGS SRTM and other public sources, via Mapzen/Tilezen | Public domain / open data; attribution: "Terrain Tiles, Mapzen and contributors" |
+- `assets/terrain/near-shade.jpg`: baked by `tools/sat.py`. Snow cover from Copernicus Sentinel-2 data (2022), processed by ESA, via AWS Open Data "Sentinel-2 Cloud-Optimized GeoTIFFs" (https://registry.opendata.aws/sentinel-2-l2a-cogs/), free and open licence (attribution: "Contains modified Copernicus Sentinel data 2022"). Heights: Terrain Tiles on AWS Open Data (as above).
