@@ -39,7 +39,8 @@ export const VIEWS = {
   hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
-  sunrise: { x: 72, y: 9, z: 22, yaw: Math.PI / 2 - 0.22, pitch: -0.04, fov: 46, sun: [-1, 0.075, -0.36], bars: true },
+  sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.45, skyI: 0.3, cloud: 0, bars: true,
+    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.7, tint: [1, 1, 1] } },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
   moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1] }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
@@ -121,7 +122,7 @@ function applySeatLook(s) {
   document.body.classList.toggle('bars', !!s.bars);
   ctx.moonScale = s.moonSize || 1; ctx.moonHalo = s.moonHalo ?? 1;
   ctx.matte = s.matte || null; ctx.skyStrip = s.sky || null;
-  ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
+  ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null; ctx.keyI = s.keyI || null; ctx.skyI = s.skyI || null; ctx.keyDir = s.key ? new ctx.THREE.Vector3(...s.key).normalize() : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
   if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
   if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }
 }

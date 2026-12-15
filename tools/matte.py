@@ -23,8 +23,8 @@ SHOTS = {
                  light=(0.55, 0.38, -0.75), kind='night', village=(0.45, 0.56)),
     'cockpit': dict(eye=(16000, -40000, 3900), az=176, hfov=100, el0=-10.0, el1=6.0, w=3072, h=500, near=5000,
                     light=(0.5, 0.42, -0.75), kind='night', village=None),
-    'sunrise': dict(eye=(14000, -30000, 4200), az=178, hfov=60, el0=-8.0, el1=4.0, w=3072, h=620,
-                    light=(-0.92, 0.10, 0.37), kind='dawn', village=None),
+    'sunrise': dict(eye=(5900, 11900, 6000), az=180, hfov=90, el0=-31.0, el1=6.0, w=3072, h=1260, near=2500,
+                    light=(0.55, 0.22, 0.8), kind='dawn', village=None, sun_az=172),
 }
 
 
@@ -79,11 +79,12 @@ def shade(h, snow_real, light, kind):
     rng = np.random.default_rng(3)
     nz = gaussian_filter(rng.normal(0, 1, h.shape), 2.0); nz /= nz.std()
     snow = np.clip(snow_real * 1.1 - np.clip((slope - 0.33) * 3.0, 0, 1) + 0.25 * (nz - 0.3), 0, 1)   # real snow, shed off cliffs
+    if kind == 'dawn': snow = snow * np.clip((h - 4300) / 1100, 0, 1)   # dawn shot: snow only up high, dark valleys
     if kind == 'night':
         snowc, rockc, amb = np.array([0.80, 0.88, 1.0]), np.array([0.04, 0.045, 0.06]), np.array([0.006, 0.010, 0.024])
     else:
-        snowc, rockc, amb = np.array([1.0, 0.80, 0.58]), np.array([0.16, 0.12, 0.10]), np.array([0.05, 0.07, 0.14])
-    lit = lam ** 1.3
+        snowc, rockc, amb = np.array([1.0, 0.8, 0.58]), np.array([0.06, 0.055, 0.06]), np.array([0.012, 0.024, 0.06])
+    lit = lam ** 1.6 * (2.8 if kind == 'dawn' else 1.0)
     fine = gaussian_filter(rng.normal(0, 1, h.shape).astype(np.float32), 0.7); fine /= fine.std()
     alb = rockc[None, None] * (1 - snow[..., None]) + snowc[None, None] * snow[..., None]
     alb = alb * (1 + 0.18 * fine[..., None])
@@ -100,7 +101,10 @@ def render(name, s, h, col):
     el0, el1 = np.radians(s['el0']), np.radians(s['el1'])
     d = s.get('near', 800.0) * (1.0015 ** np.arange(4000)); d = d[d < 150000]       # distances, near to far
     ymax = np.full(W, -1.0); img = np.zeros((H, W, 3), np.float32); alpha = np.zeros((H, W), np.float32)
-    haze_c = np.array([0.03, 0.045, 0.085] if s['kind'] == 'night' else [0.55, 0.45, 0.42], np.float32)
+    haze_c = np.array([0.03, 0.045, 0.085] if s['kind'] == 'night' else [0.07, 0.085, 0.13], np.float32)
+    if s['kind'] == 'dawn':                                       # warm glow in the haze toward the sun
+        g = np.exp(-((np.degrees(az) - s['sun_az'] + 180) % 360 - 180) ** 2 / (2 * 7.0 ** 2))[:, None]
+        warm = np.array([0.85, 0.62, 0.38], np.float32)[None]
     # Sub-grid detail: a tiling noise field at 12 m (rock ribs, snow streaks) laid over the 59 m data.
     rng = np.random.default_rng(5); T = 640; tcell = 12.0
     tn = sum(a * (lambda n: n / n.std())(gaussian_filter(rng.normal(0, 1, (T, T)).astype(np.float32), sg, mode='wrap')) for sg, a in [(1.0, 0.5), (2.5, 0.8), (6, 1.0)])
@@ -120,7 +124,8 @@ def render(name, s, h, col):
         cc = np.clip(cc * (1 + 0.1 * tv)[:, None], 0, None)
         f = 0.7 * (1 - np.exp(-di / (45000 if s['kind'] == 'night' else 34000)))
         if s['kind'] == 'night': cc = cc * (0.3 + 0.7 * min(1.0, max(0.0, (di - 6000) / 22000)))   # the near ranges sit in shadow
-        cc = cc * (1 - f[..., None] if np.ndim(f) else 1 - f) + haze_c * f
+        hc = haze_c if s['kind'] != 'dawn' else haze_c * (1 - g * (f / 0.7) ** 2) + warm * g * (f / 0.7) ** 2
+        cc = cc * (1 - f) + hc * f
         y0 = np.maximum(ymax, 0).astype(int); y1 = np.clip(y, 0, H).astype(int)
         for c in np.nonzero(y1 > y0)[0]:                          # paint the newly visible span of this column
             img[H - y1[c]:H - y0[c], c] = cc[c]; alpha[H - y1[c]:H - y0[c], c] = 1

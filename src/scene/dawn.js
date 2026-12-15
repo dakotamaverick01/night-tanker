@@ -27,11 +27,11 @@ void main() {
   c += uGlow * (exp(-max(up, 0.0) * 20.0) * pow(toSun, 10.0) + 0.45 * pow(max(cs, 0.0), 40.0));
   // Stage A (target frame 4): the sun breaking over the peaks, a storm deck overhead lit gold from below on the
   // sun side, and light shafts fanning out of the sun under the deck.
-  c += vec3(1.0, 0.8, 0.5) * (pow(max(cs, 0.0), 3000.0) * 12.0 + pow(max(cs, 0.0), 400.0) * 1.0);
+  c += vec3(1.0, 0.8, 0.5) * (pow(max(cs, 0.0), 5000.0) * 10.0 + pow(max(cs, 0.0), 600.0) * 0.6);
   vec2 p = d.xz / (d.y + 0.12) * 1.3;
-  float cl = fbm(p + vec2(3.1, 1.7)), cover = smoothstep(0.3, 0.52, cl) * smoothstep(0.035, 0.16, d.y);
-  float rim = smoothstep(0.26, 0.38, cl) * (1.0 - smoothstep(0.38, 0.6, cl)) * smoothstep(0.035, 0.16, d.y);
-  vec3 cloudCol = mix(vec3(0.025, 0.03, 0.045), vec3(0.12, 0.08, 0.06), pow(max(cs, 0.0), 6.0));
+  float cl = fbm(p + vec2(3.1, 1.7)), cover = smoothstep(0.3, 0.52, cl) * smoothstep(0.0, 0.09, d.y);
+  float rim = smoothstep(0.26, 0.38, cl) * (1.0 - smoothstep(0.38, 0.6, cl)) * smoothstep(0.0, 0.09, d.y);
+  vec3 cloudCol = mix(vec3(0.02, 0.024, 0.036), vec3(0.1, 0.065, 0.045), pow(max(cs, 0.0), 12.0));
   c = mix(c, cloudCol, cover * 0.96) + uGlow * rim * pow(max(cs, 0.0), 5.0) * 2.2;
   vec3 side = normalize(cross(uSun, vec3(0.0, 1.0, 0.0)));
   float ang = atan(dot(d, side), d.y - uSun.y);
@@ -83,9 +83,9 @@ export function create(ctx) {
     bg: new THREE.Color(0.05, 0.06, 0.1), exp: 0.5, tint: new THREE.Color(1, 1, 1), haze: new THREE.Color(0.025, 0.035, 0.07), glow: new THREE.Color(0.3, 0.15, 0.06),
     dark: new THREE.Color(0.11, 0.1, 0.13), lit: new THREE.Color(0.42, 0.32, 0.28), silver: new THREE.Color(0.7, 0.42, 0.26),
     hazeCol: new THREE.Color(0.13, 0.12, 0.16), moonCol: new THREE.Color(1.0, 0.66, 0.36), moonI: 3.4,
-    skyC: new THREE.Color(0.3, 0.36, 0.55), gndC: new THREE.Color(0.06, 0.06, 0.08), skyI: 0.9,
+    skyC: new THREE.Color(0.3, 0.36, 0.55), sheen: new THREE.Color(0.3, 0.2, 0.12), gndC: new THREE.Color(0.06, 0.06, 0.08), skyI: 0.9,
   };
-  let tu, wu, hu, captured = false;
+  let tu, wu, hu, skins = [], captured = false;
   const capture = () => {
   captured = true;
   N.bg = ctx.scene.background.clone();
@@ -94,6 +94,8 @@ export function create(ctx) {
   if (wu) { N.dark = wu.uDark.value.clone(); N.lit = wu.uLit.value.clone(); N.silver = wu.uSilver.value.clone(); }
   if (hu) N.hazeCol = hu.uCol.value.clone();
   if (T.moonLight) { N.moonCol = T.moonLight.color.clone(); N.moonI = T.moonLight.intensity; N.moonPos = T.moonLight.position.clone(); }
+  skins = []; ctx.scene.traverse((o) => { if (o.userData.skin) skins.push(o.userData.skin); });   // jet paint sheen (jet-skin.js)
+  if (skins[0]) { N.skyHi = skins[0].uSkyHi.value.clone(); N.sheenW = skins[0].uMoonW.value.clone(); }
   if (T.skyLight) { N.skyC = T.skyLight.color.clone(); N.gndC = T.skyLight.groundColor.clone(); N.skyI = T.skyLight.intensity; }
   };
 
@@ -110,11 +112,13 @@ export function create(ctx) {
       tu.uMoon.value.copy(N.moon).lerp(SUN, k).normalize(); if (tu.uDawn) tu.uDawn.value = k; }
     if (wu) { blendColor(wu.uDark.value, N.dark, D.dark, k); blendColor(wu.uLit.value, N.lit, D.lit, k); blendColor(wu.uSilver.value, N.silver, D.silver, k); }
     if (hu) blendColor(hu.uCol.value, N.hazeCol, D.hazeCol, k);
-    if (T.moonLight) { blendColor(T.moonLight.color, N.moonCol, D.moonCol, k); T.moonLight.intensity = L(N.moonI, D.moonI, k);
+    if (T.moonLight) { blendColor(T.moonLight.color, N.moonCol, D.moonCol, k); T.moonLight.intensity = L(N.moonI, ctx.keyI || D.moonI, k);
       // Stage A: at dawn the key light swings round to the sun, so the jets get a warm rim from behind
-      const tg = T.moonLight.target.position; lp.copy(N.moonPos).sub(tg).normalize().lerp(SUN, k).normalize();
+      const tg = T.moonLight.target.position; lp.copy(N.moonPos).sub(tg).normalize().lerp(ctx.keyDir || SUN, k).normalize();   // a shot may set its own key (seat.key)
       T.moonLight.position.copy(tg).addScaledVector(lp, 80); }
-    if (T.skyLight) { blendColor(T.skyLight.color, N.skyC, D.skyC, k); blendColor(T.skyLight.groundColor, N.gndC, D.gndC, k); T.skyLight.intensity = L(N.skyI, D.skyI, k); }
+    for (const u of skins) {   // Stage A (frame 4): the paint picks up the gold sky, rims and glints toward the sun
+      blendColor(u.uSkyHi.value, N.skyHi, D.sheen, k); u.uMoonW.value.copy(N.sheenW).lerp(SUN, k).normalize(); }
+    if (T.skyLight) { blendColor(T.skyLight.color, N.skyC, D.skyC, k); blendColor(T.skyLight.groundColor, N.gndC, D.gndC, k); T.skyLight.intensity = L(N.skyI, ctx.skyI || D.skyI, k); }
   };
   ctx.benchTargets.dawn = { object: dome, label: 'Dawn sky hidden' };
 
