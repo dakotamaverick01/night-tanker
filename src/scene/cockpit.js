@@ -5,7 +5,7 @@
 // the windscreen: the night sky, the receivers' lights (world). Built in the tanker's frame, drawn only in the
 // cockpit view. Cost: 9 draws, ~12k triangles, 1 live light (the flood: the scene's third and last).
 import * as THREE from 'three';
-import { bake, Box, canvasTex } from './util.js';
+import { bake, Box, canvasTex, viewGate } from './util.js';
 
 export const EYE = { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 };   // jump seat, just behind and between
 
@@ -90,7 +90,6 @@ function mcpTex() {
 }
 
 export function create(ctx) {
-  if (ctx.view !== 'cockpit') return {};
   const root = new THREE.Group();
   ctx.plane.add(root);
   const shell = new THREE.MeshStandardMaterial({ color: 0x4c5054, roughness: 0.75, metalness: 0.15 });   // grey 1950s-Boeing frames
@@ -148,5 +147,6 @@ export function create(ctx) {
   const flood = new THREE.PointLight(0xff4030, 3, 3.8, 1.3);
   flood.position.set(0, -0.85, Z + 1.4); root.add(flood);
   ctx.benchTargets.cockpit = { object: root, label: 'Cockpit hidden' };
-  return {};
+  const gate = viewGate(ctx, 'cockpit', root);
+  return { update() { gate(); } };
 }
