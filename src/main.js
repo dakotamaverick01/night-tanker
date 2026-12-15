@@ -37,6 +37,8 @@ export const VIEWS = {
   cockpit: { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 },     // beat 1: jump seat behind the pilots
   hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
+  // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
+  sunrise: { x: 72, y: 9, z: 22, yaw: Math.PI / 2 - 0.22, pitch: -0.04, fov: 46, sun: [-1, 0.075, -0.36], bars: true },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
   moon: { x: 330, y: -24, z: 2, yaw: Math.PI / 2, pitch: 0.07, fov: 9, moon: [-1, 0.075, -0.045], moonSize: 1.6, backdrop: true, bars: true, solo: true, cloud: 0 },
 };
@@ -114,7 +116,8 @@ function applySeatLook(s) {
   if (ctx.moonDir && MOON0) s.moon ? ctx.moonDir.set(...s.moon).normalize() : ctx.moonDir.copy(MOON0);
   document.body.classList.toggle('bars', !!s.bars);
   ctx.moonScale = s.moonSize || 1;
-  ctx.backdrop = !!s.backdrop;   // backdrop.js: painted ridges for the telephoto shots
+  ctx.backdrop = !!s.backdrop;
+  ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
   if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
   if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }
 }
