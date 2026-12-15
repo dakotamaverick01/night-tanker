@@ -39,7 +39,7 @@ missing licences, and anything ripped from films or games. Copy the licence exac
 
 ## Allowed files
 - `reference/scout-003-hold-props.md`
-- `briefs/SCOUT-003-hold-props.md`
+- `briefs/*` (the other Scout briefs ride along on this branch)
 
 ## Done when
 - The table has at least 20 real, opened links with exact licences.
