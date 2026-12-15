@@ -75,6 +75,7 @@ export function createReport(ctx) {
       ` · draws ${info.calls} tris ${(info.triangles / 1000).toFixed(0)}k · ${ua.replace(/_/g, '.')}` +
       `\nfps per ${STEP}s (avg/slowest${gl ? '/draw ms' : ''}): ${hist.join(' ') || 'none yet'}` +
       (events.length ? `\nchanges: ${events.join(' · ')}` : '') +
+      (ctx.story ? `\n${ctx.story.report()}` : '') +
       (slow.length ? `\nslow frames at (s): ${slow.slice(-20).join(' ')}` : '') +
       `\nslow patches (${patches.length + (patch ? 1 : 0)}): ${[...patches, ...(patch ? [patch] : [])].slice(-8).map(fmtPatch).join(' · ') || 'none'}` +
       ` · normal js ${jsN ? (jsSum / jsN).toFixed(1) : '?'}ms, flak ${runT > 0 ? (bumpsAll / runT).toFixed(1) : '?'}/s` +

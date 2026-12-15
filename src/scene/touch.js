@@ -87,8 +87,12 @@ export function create(ctx) {
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.4);
   };
 
+  let shown = true;
   return {
     update() {
+      // The story turns the controls off outside the pod (ctx.touchOn = false) and while the boom is stowed.
+      const want = ctx.touchOn !== false && ctx.boom?.state !== 'stowed';
+      if (want !== shown) { shown = want; layer.style.display = want ? '' : 'none'; if (!want) up({ pointerId: padId }), up({ pointerId: extId }); }
       const B = ctx.boom; if (!B) return;
       if (extId === null && B.state === 'contact') inp.ext = Math.max(inp.ext, 0);
       slider.style.top = (100 - (inp.ext / EXT_MAX) * 100) + '%';

@@ -1,10 +1,10 @@
 // Receiver: one of the Meshy jets (owner-approved 15 Dec), holding below and behind the boom pod in moonlight.
 // ?jet=a10 (default: the stress scene, the battle-damaged A-10 of beat 5) or ?jet=f15e (beats 3 and 4).
 // Same contract as starter.js: ctx.receiver = { group, receptacle, home, offset, gust, name } for boom.js, plus
-// ctx.receiver.leakPoint (an Object3D at the A-10's wing hole, for leak.js; null for the F-15E).
+// ctx.receiver.leakPoint (the A-10's wing hole, for leak.js), script/roll/replay (the story) and setJet(name).
 // Receptacles (read off the models): A-10 on the nose centre line ahead of the windscreen; F-15E on top of the
 // left wing root, beside the intake. Damage, markings and formation lights come later, in code.
-// Cost: 3 draws (jet, wingtip lights, receptacle ring + door), about 18-20k triangles, 2 lights (moon + sky);
+// Cost (the jet showing): 3 draws (jet, wingtip lights, receptacle ring + door), about 18-20k triangles, 2 lights (moon + sky);
 // the moon casts the scene's one 1024² shadow, fitted around both jets.
 import * as THREE from 'three';
 import { loadJet } from './jet-load.js';
@@ -35,49 +35,69 @@ export function create(ctx) {
   root.add(moon, aim, sky);
   Object.assign(ctx.tint ||= {}, { moonLight: moon, skyLight: sky });   // dawn.js: time of day
 
-  const name = JETS[new URLSearchParams(location.search).get('jet')] ? new URLSearchParams(location.search).get('jet') : 'a10';
-  const J = JETS[name];
-  const jet = new THREE.Group();
-  loadJet(ctx, name, jet, J.look);
-
-  // Wingtip nav lights: red to port (-X), green to starboard (+X). One draw.
-  const tipGeo = new THREE.BoxGeometry(0.12, 0.12, 0.25);
-  const tips = new THREE.InstancedMesh(tipGeo, new THREE.MeshBasicMaterial(), 2);
-  J.tips.forEach((p, i) => { tips.setMatrixAt(i, new THREE.Matrix4().makeTranslation(...p));
-    tips.setColorAt(i, p[0] > 0 ? new THREE.Color(0.25, 3.2, 0.7) : new THREE.Color(3.2, 0.25, 0.18)); });
-  tips.computeBoundingSphere();
-  jet.add(tips);
-
-  // Receptacle: the refuelling door on the nose, lit ring (as starter.js).
+  // Both jets are built (the story flies the F-15E in beats 3-4 and the A-10 in 5-6); one shows at a time.
+  // ?jet= picks which one shows first. ctx.jets = { a10, f15e }: each a Group holding the mesh (named after the
+  // jet), its wingtip lights, receptacle and (A-10) leak point. ctx.receiver.setJet(name) swaps them.
   const lit = (c) => new THREE.MeshBasicMaterial({ color: c });
-  const receptacle = new THREE.Object3D();
-  receptacle.name = 'receptacle';
-  receptacle.position.set(...J.receptacle);
-  receptacle.rotation.x = -J.slope;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 16).rotateX(Math.PI / 2), lit(new THREE.Color(1.6, 1.5, 1.2)));
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12).rotateX(-Math.PI / 2).translate(0, 0.012, 0), lit(0x050608));
-  receptacle.add(ring, hole);
-  jet.add(receptacle);
+  const tipGeo = new THREE.BoxGeometry(0.12, 0.12, 0.25);
+  const built = {};
+  ctx.jets = {};
+  for (const [jn, J] of Object.entries(JETS)) {
+    const jet = new THREE.Group();
+    jet.name = jn + '-group';
+    loadJet(ctx, jn, jet, J.look);
 
-  // Where the fuel leaves the wing hole (leak.js reads its world position).
-  let leakPoint = null;
-  if (J.leak) { leakPoint = new THREE.Object3D(); leakPoint.position.set(...J.leak); jet.add(leakPoint); }
+    // Wingtip nav lights: red to port (-X), green to starboard (+X). One draw.
+    const tips = new THREE.InstancedMesh(tipGeo, new THREE.MeshBasicMaterial(), 2);
+    J.tips.forEach((p, i) => { tips.setMatrixAt(i, new THREE.Matrix4().makeTranslation(...p));
+      tips.setColorAt(i, p[0] > 0 ? new THREE.Color(0.25, 3.2, 0.7) : new THREE.Color(3.2, 0.25, 0.18)); });
+    tips.computeBoundingSphere();
+    jet.add(tips);
 
-  root.add(jet);
-  ctx.benchTargets.receiver = { object: jet, label: 'Receiver hidden' };
-  // boom.js sets `home` (where the jet sits so the receptacle meets a mid-envelope boom) before the first frame.
-  ctx.receiver = { group: jet, receptacle, home: new THREE.Vector3(0, -12, 20), offset: new THREE.Vector3(), gust: 1, leakPoint, name,
-    seat: { x: J.seat[0], y: J.seat[1], z: J.seat[2], yaw: J.seat[3], pitch: J.seat[4] } };   // the pilot's eye, for main.js's receiver view
+    // Receptacle: the refuelling door, lit ring (as starter.js).
+    const receptacle = new THREE.Object3D();
+    receptacle.name = 'receptacle';
+    receptacle.position.set(...J.receptacle);
+    receptacle.rotation.x = -J.slope;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 16).rotateX(Math.PI / 2), lit(new THREE.Color(1.6, 1.5, 1.2)));
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12).rotateX(-Math.PI / 2).translate(0, 0.012, 0), lit(0x050608));
+    receptacle.add(ring, hole);
+    jet.add(receptacle);
+
+    // Where the fuel leaves the wing hole (leak.js reads its world position).
+    let leakPoint = null;
+    if (J.leak) { leakPoint = new THREE.Object3D(); leakPoint.position.set(...J.leak); jet.add(leakPoint); }
+    root.add(jet);
+    ctx.jets[jn] = jet;
+    built[jn] = { jet, receptacle, leakPoint, seat: { x: J.seat[0], y: J.seat[1], z: J.seat[2], yaw: J.seat[3], pitch: J.seat[4] } };
+  }
+  const first = JETS[new URLSearchParams(location.search).get('jet')] ? new URLSearchParams(location.search).get('jet') : 'a10';
+  // Bench: hides whichever jet is showing (the hidden one is already off).
+  ctx.benchTargets.receiver = { object: { set visible(v) { built[ctx.receiver.name].jet.visible = v; }, get visible() { return built[ctx.receiver.name].jet.visible; } }, label: 'Receiver hidden' };
+  // boom.js sets `home` (where the jet sits so the receptacle meets a mid-envelope boom) before the first frame,
+  // and again (ctx.boom.placeReceiver) whenever the jet changes. `script` = an extra offset the story moves
+  // (joining from the wing, pre-contact, breakaway, peel-off); `replay` = a recorded pose that overrides all.
+  ctx.receiver = { group: null, receptacle: null, home: new THREE.Vector3(0, -12, 20), offset: new THREE.Vector3(), gust: 1,
+    leakPoint: built.a10.leakPoint, name: first, seat: null, script: new THREE.Vector3(), roll: 0, replay: null,
+    setJet(n) {
+      if (!built[n]) return;
+      for (const k in built) built[k].jet.visible = k === n;
+      Object.assign(ctx.receiver, { name: n, group: built[n].jet, receptacle: built[n].receptacle, seat: built[n].seat });
+      ctx.boom?.placeReceiver?.();
+    } };
+  ctx.receiver.setJet(first);
 
   return {
     update(dt, t) {
+      const R = ctx.receiver, jet = R.group;
+      if (R.replay) { jet.position.copy(R.replay.pos); jet.rotation.set(R.replay.rx, 0, R.replay.rz); return; }
       // A lazy drift, like a receiver holding formation by hand. `gust` scales it (turbulence: the integrator).
-      const g = ctx.receiver.gust, o = ctx.receiver.offset;
+      const g = R.gust, o = R.offset;
       o.set(Math.sin(t * 0.31) * 0.55 + Math.sin(t * 0.83 + 2) * 0.15,
         Math.sin(t * 0.23 + 1) * 0.35 + Math.sin(t * 0.71) * 0.1,
         Math.sin(t * 0.19 + 4) * 0.45).multiplyScalar(g);
-      jet.position.copy(ctx.receiver.home).add(o);
-      jet.rotation.z = Math.sin(t * 0.31 + 0.6) * 0.035 * g;
+      jet.position.copy(R.home).add(o).add(R.script);
+      jet.rotation.z = Math.sin(t * 0.31 + 0.6) * 0.035 * g + R.roll;
       jet.rotation.x = Math.sin(t * 0.23 + 2.2) * 0.015 * g;
     },
   };
