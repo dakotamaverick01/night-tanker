@@ -29,8 +29,8 @@ export function create(ctx) {
   ctx.plane.add(boom);
 
   // Built along +Z (aft) from the hinge, then aimed with lookAt each frame.
-  const outerM = new THREE.MeshStandardMaterial({ color: 0x6d7480, roughness: 0.5, metalness: 0.45 });
-  const innerM = new THREE.MeshStandardMaterial({ color: 0xa9b0bb, roughness: 0.3, metalness: 0.7 });
+  const outerM = new THREE.MeshStandardMaterial({ color: 0x8a919c, roughness: 0.55, metalness: 0.1, emissive: 0x161a22 });
+  const innerM = new THREE.MeshStandardMaterial({ color: 0xb4bbc6, roughness: 0.35, metalness: 0.3, emissive: 0x1c2029 });
   const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, FIXED, 12).rotateX(Math.PI / 2), outerM);
   outer.position.z = FIXED / 2;
   const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, EXT_MAX + 0.6, 10).rotateX(Math.PI / 2), innerM);
@@ -58,9 +58,12 @@ export function create(ctx) {
     r.home0 = r.home.clone().sub(new THREE.Vector3(0.9, -0.4, 1.4));
   }
 
+  const startLatched = q.get('contact') === '1';   // stress test: begin plugged in
+  if (startLatched && ctx.receiver?.home0) ctx.receiver.home.copy(ctx.receiver.home0);
   const B = ctx.boom = { state: 'ready', mode, elev: HOME.elev - 6 * DEG, azim: 4 * DEG, ext: 0.8, extWant: 0.8,
     fuel: 0, contacts: 0, disconnects: 0, msg: '', msgT: 0, ENV, EXT_MAX };
-  let tElev = B.elev, tAzim = B.azim, vE = 0, vA = 0, latchExt = 0, settle = 0;
+  let tElev = B.elev, tAzim = B.azim, vE = 0, vA = 0, latchExt = HOME.ext, settle = 0;
+  if (startLatched) { B.state = 'contact'; B.ext = B.extWant = HOME.ext; }
   const say = (m) => { B.msg = m; B.msgT = 2.2; };
 
   function tipOf(elev, azim, ext, out) { return out.copy(PIVOT).addScaledVector(dirOf(elev, azim, v), FIXED + ext); }

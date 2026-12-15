@@ -5,7 +5,9 @@
   1. Starter kit: done (engine, film look, speed test, test hub, checks, helper rules).
   2. Touch-control prototype: done; owner says the feel is fine (14 Dec). Rate steering (A) is the default.
      Note for the build: it's hard to tell what to aim at; the story needs to teach it (beat 3, the F-15E).
-  3. Stress test: brief `NEON-001` written, waiting for Neon (A-10 drag at full cost). Then the owner's warm soak in every view and locked budgets.
+  3. Stress test: built by Claude with helper agents during the 15 Dec crash push (brief `NEON-001` kept as the spec;
+     Neon not used). Three views: `pod`, `receiver`, `chase`; `?contact=1` starts plugged in, `?turb=0..3`.
+     Waiting for the owner's warm soaks (hub SOAK 1–3), then budgets below.
 - Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
 - Asset list from Scout: project files, `research/scout-001-assets.md`.
 
@@ -32,6 +34,9 @@ Not in it: shooting, real units, close-up crew faces, score, timer.
 
 ## Budgets (warm iPhone, locked 30)
 To be set after the Stage 1 soak. Frame budget 26 ms warm (Lancaster figure, to be confirmed).
+Stress scene cost (headless, per pass): tanker 83k tris, A-10 52k, mountains 131k, cloud 2 draws, mist 1 draw;
+about 41 draws. The readout shows triangles about doubled because the film look draws the scene twice
+(main pass + glow occluder pass): judge triangles against that.
 
 ## Engine notes
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
@@ -43,4 +48,6 @@ To be set after the Stage 1 soak. Frame budget 26 ms warm (Lancaster figure, to 
 - Speed test parts: any module adds `ctx.benchTargets.<key> = { object, label }` to be switched off in `?bench`.
 
 ## Helper log
-(none yet)
+| Task | Who | Result |
+| --- | --- | --- |
+| Stress test parts (tanker, A-10 + mist, mountains + cloud) | 3 Claude helper agents, Claude wired | Done 15 Dec; Claude removed a hinge box blocking the pod view, lightened the boom |
