@@ -3,8 +3,9 @@
 ## Status (14 Dec)
 - **Stage 1: feel and stress test.** In progress.
   1. Starter kit: done (engine, film look, speed test, test hub, checks, helper rules).
-  2. Touch-control prototype: built, waiting for the owner's phone test (hub: BOOM FEEL A and B).
-  3. Stress test brief for Neon (A-10 drag at full cost), then the owner's warm soak and locked budgets.
+  2. Touch-control prototype: done; owner says the feel is fine (14 Dec). Rate steering (A) is the default.
+     Note for the build: it's hard to tell what to aim at; the story needs to teach it (beat 3, the F-15E).
+  3. Stress test: brief `NEON-001` written, waiting for Neon (A-10 drag at full cost). Then the owner's warm soak in every view and locked budgets.
 - Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
 - Asset list from Scout: project files, `research/scout-001-assets.md`.
 
