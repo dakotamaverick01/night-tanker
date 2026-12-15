@@ -1,37 +1,66 @@
 # Night Tanker plan
 
 ## Status (15 Dec)
-- **Stage 1: feel and stress test.** Done 15 Dec; budgets locked below.
-  1. Starter kit: done (engine, film look, speed test, test hub, checks, helper rules).
-  2. Touch-control prototype: done; owner says the feel is fine (14 Dec). Rate steering (A) is the default.
-     Note for the build: it's hard to tell what to aim at; the story needs to teach it (beat 3, the F-15E).
-  3. Stress test: built by Claude with helper agents during the 15 Dec crash push (brief `NEON-001` kept as the spec;
-     Neon not used). Three views: `pod`, `receiver`, `chase`; `?contact=1` starts plugged in, `?turb=0..3`.
-     Owner's warm soaks (15 Dec, pr 1.5): pod 10.1 ms, receiver 9.3 ms of 26. Chase skipped (same objects).
-     Pod interior stand-in added after (`pod.js`, 1 red live light); POD CHECK: 10.2 ms. Budgets locked.
-- Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
-- Asset list from Scout: project files, `research/scout-001-assets.md`.
+- **Stage 1: feel and stress test.** Done 15 Dec. Touch feel OK (rate steering A); warm soaks pod 10.2 ms,
+  receiver 9.3 ms of 26; budgets locked below. Lesson kept: the story must teach what to aim at (beat 3).
+- **Already done for Stage 2:** script and shot list (`reference/script/SHOT-LIST.md`, ~5 min 30 s), research
+  dossier (`reference/`), sound candidates and voice test 1 (owner picking), Meshy stills of all three jets (approved).
+- **Stage 2: build it** (plan approved by the owner 15 Dec). Running now: first Meshy 3D jet,
+  pod window mock-up still. Next: finish step 1 below.
+- Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.
 
-## The story (about 5 minutes, can't be failed)
+## The story (about 5 and a half minutes, can't be failed)
 1. Cockpit: night rendezvous, radio calls, receivers' lights appear (pilots seen from behind).
-2. Walk aft: red-lit cargo hold, lie down in the boom pod, moonlit peaks below.
+2. Walk aft: red-lit cargo hold, lie down in the boom pod, moonlit peaks below. One tap lowers the boom.
 3. First contact: an F-15E, an easy one to learn the controls.
-4. Receiver's view: cut into the fighter, looking up at the tanker's belly and the boom.
-5. The twist: a battle-damaged A-10 leaking fuel; turbulence; stay plugged in and drag it home.
-6. Dawn: the A-10 peels off safe.
+4. Receiver's view: inside the F-15E looking up, a replay of the contact you just flew.
+5. The twist: a battle-damaged A-10 leaking fuel; turbulence; scripted breakaway; toggles locked, drag him home.
+6. Dawn: you slide the nozzle out, the A-10 peels off safe. One outside shot, fade to the title.
 
-## Controls
-Left thumb steers the boom, right thumb slides the nozzle in and out. The computer flies the receiver, which
-drifts. Real boom limits: go outside them and you get an automatic disconnect or a "Breakaway!" call. Forgiving.
-Not in it: shooting, real units, close-up crew faces, score, timer.
+Controls: left thumb steers the boom, right thumb slides the nozzle. The computer flies the receiver, which
+drifts. Forgiving: after ~25 s without contact the nozzle is helped in. Not in it: shooting, real units,
+close-up crew faces, score, timer.
 
 ## Stages
-1. Feel and stress test: starter kit, touch prototype (owner says it feels good), heaviest moment at final cost,
-   3-minute warm soak in every view, budgets locked below.
-2. Research and look: dossier (boom limits, radio calls, lights), shot list and intercom script, concept stills,
-   Meshy jets, sound search.
-3. Build the six beats on the director, voices.
-4. Polish and ship pass.
+1. **Feel and stress test.** Done.
+2. **Build it** (now): the real pod, the three jets, the night world, and the six beats playable end to end.
+3. **Polish and ship:** fix the owner's notes from the full run, title and end card, share link.
+
+### Stage 2 steps
+Each step ends with something to see. Don't start a step until the one before is merged.
+Owner's part: pick sounds and voices, OK the stills on **one review page per step**, two phone tests in all.
+
+**Step 1. Jets and pod window** (Claude, medium usage; partly running)
+- Claude: pod window mock-up still (owner OKs the framing); the three Meshy 3D jets (Claude drives Meshy,
+  owner OKs one still of each), trimmed to the triangle rule below, squeezed to ≤ 2 MB each, swapped in for
+  the stand-ins. Done when all three sit in the stress scene inside their budget lines (headless numbers).
+
+**Step 2. The places** (Neon, three lanes at once, no shared files; Claude light: briefs and reviews)
+- `NEON-002` real boom pod from the mock-up: couches, chin rest, boom panel with gauges and lamps, gloved hands.
+- `NEON-003` the night world: painted peaks, moon, cloud deck, the sky going from night to dawn, a far runway.
+- `NEON-004` cockpit (beat 1) and cargo hold (beat 2): **dark, cheap, one look pass each**. Darkness does the
+  work; red night lights and glowing screens, no detail you can't see.
+- Each lane: mock-up still first (push 1, owner OKs on the step's review page), then in the scene (push 2).
+- Tanker lights (director lights, belly floods, nozzle light) go in NEON-003's lane as a third push if room.
+- **Phone test 1** (~2 min, `?bench=quick`, pr 2): every view in one go. If pr 2 fits, it stays (sharper).
+
+**Step 3. The story** (Claude, heavy usage; Neon one lane; Scout one check)
+- Claude: the director from RAF Lancaster, rewritten for six beats (cuts, fades, subtitles, on-screen hints);
+  the beat logic (pre-contact, contact, fuel count, slip-out and retry, scripted breakaway, toggles locked,
+  final disconnect); the beat-4 replay (records the boom each frame); voices (Kokoro, the owner's picks) and
+  sounds placed. A worst-ms-per-beat line on the run report, so the full run doubles as the warm soak.
+- `NEON-005` sound bed: engines, wind, boom hydraulics and clunks, radio squelch, mixed in the scene (≤ 0.5 ms).
+- `QA-001` (Scout): plays the whole run at 844×390 on the computer, checks every beat against the shot list
+  (timing, lines, hints, no errors), screenshots per beat. Claude checks its claims against the pictures.
+- **Phone test 2:** one full run (5 and a half minutes) with note boxes on a review page. That ends Stage 2.
+
+### Scope guard (Claude pushes back on anything else mid-stage)
+- No new beats, lines or views. Brass 32 refuels off-screen. One outside shot only (the end).
+- Cockpit and hold get one look pass each, never a second in Stage 2.
+- New ideas go in **Parked**, decided between stages.
+
+### Parked
+- A low-detail tier for older phones. Second look pass on cockpit or hold.
 
 ## Budgets (warm iPhone, locked 30, pr 1.5; locked 15 Dec)
 Measured on the owner's warm phone, heaviest moment: pod view 10.1–10.2 ms, receiver view 9.3 ms, of a **26 ms**
@@ -51,21 +80,15 @@ frame budget (33 ms is the 30 fps limit; the gap is heat margin). Every brief qu
 | **Total** | **26.0** | **10.2 / 9.3** |
 
 Hard limits: 3 live lights, 1 shadow map (1024²), ≤ 80 draws, each `.js` < 15 KB, asset ≤ 2 MB.
-Readout triangles count the scene twice (film look's glow pass); about 500k on the readout is fine.
-
-**Where detail goes (owner, 15 Dec):** from the pod you see only the front third or so of the receiver, so
-Meshy jets spend triangles on the nose, canopy, receptacle area and wing tops; the rear gets few. The tanker gets
-its detail on the belly, boom area and what the receiver view shows. The pod window framing (how much you see)
-gets settled with a mock-up still in Stage 2, before the pod is built for real.
-Bold option, to try then: pr 2 for a sharper picture (there's room).
+Cockpit and hold are separate views (cuts): each may use the pod-interior line plus spare, ≤ 26 ms warm.
+**Triangle rule:** from the pod only the front third of the receiver shows, so the jets spend triangles on nose,
+canopy, receptacle and wing tops; the rear gets few. The tanker spends them on belly, boom and tail underside.
 
 ## Engine notes
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
-  one-tap report, test hub, `check.mjs`, `serve.mjs`, `shoot.mjs`, night sky, camera shake.
-- Not copied yet: the director and the voice route (they come over in Stage 3, rewritten for this story).
-- Boom prototype: `boom.js` (steering, telescope, contact, limits; approximate KC-135 numbers), `touch.js`
-  (left-half floating steering pad, right-half nozzle drag, boom panel, sounds), `starter.js` (drifting stand-in jet).
-  `?steer=direct` = thumb sets the boom angle (B); default = thumb sets swing speed (A). `?invert=1` flips up/down.
+  one-tap report, test hub, `check.mjs`, `serve.mjs`, `shoot.mjs`, night sky, camera shake. Director: step 3.
+- Boom: `boom.js` (steering, telescope, contact, limits), `touch.js` (left steer pad, right nozzle drag),
+  `starter.js` (drifting stand-in jet). `?steer=direct` = option B; `?invert=1` flips up/down.
 - Speed test parts: any module adds `ctx.benchTargets.<key> = { object, label }` to be switched off in `?bench`.
 
 ## Helper log
