@@ -8,6 +8,8 @@
 - **Stage 2: build it** (plan approved by the owner 15 Dec). **Step 1 done 15 Dec** (Claude): the three Meshy
   jets replace the stand-ins (pod view 75 draws, ~286k triangles readout, was ~497k); pod window B is the default.
   Owner low on Neon usage: Claude builds step 2 itself where it can. Next: step 2 mock-up stills.
+- **Step 3 (the story) started 15 Dec alongside step 2** (owner's call): `?story` plays all six beats end to end
+  (`src/story/`), stand-in Kokoro voices one file per line (`tools/voices.py`, swap when the owner picks).
 - Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.
 - Decided: pod window **option B** (`?win=b&fov=56`: eye ~0.42 m from the glass, window ~0.92 m wide, camera 56°
   vertical; whole receiver in view, panel strip below). The real pod is built to that.
@@ -88,6 +90,9 @@ Cockpit and hold are separate views (cuts): each may use the pod-interior line p
 canopy, receptacle and wing tops; the rear gets few. The tanker spends them on belly, boom and tail underside.
 
 ## Engine notes
+- Story: `src/story/director.js` (screen, voices, per-beat timing on the report), `beats.js` (the six beats as
+  generators: `yield` seconds or a wait-until), `replay.js` (beat 4), `lines.js` (every line; id = voice file).
+  `?story&beat=N` jumps to a beat. Views switch at run time with `ctx.setView`; `ctx.receiver.setJet('f15e'|'a10')`.
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
   one-tap report, test hub, `check.mjs`, `serve.mjs`, `shoot.mjs`, night sky, camera shake. Director: step 3.
 - Jets: `tools/jets.mjs` turns the Meshy files into `assets/jets/*.glb` (turned, sized, placed, rear simplified,

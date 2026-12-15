@@ -40,14 +40,14 @@ export const BEATS = {
     const seat = { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 };
     S.camMove(seat, { ...seat, z: -30.1, yaw: 0.12, pitch: -0.12 }, 50);   // slow push toward the windscreen
     S.moveRx([-260, -30, -800], 55);   // Brass 31 far off to the left, climbing toward us
-    yield 3;
-    yield S.fade(0, 3);
-    yield 1;
-    yield S.say('1a'); yield S.say('1b'); yield 0.5;
-    yield S.say('1c'); yield 0.4;
-    yield S.say('1d'); yield S.say('1e'); yield 0.8;
+    yield 2;
+    S.fade(0, 3);
+    yield 1.5;
+    yield S.say('1a'); yield S.say('1b');
+    yield S.say('1c');
+    yield S.say('1d'); yield S.say('1e'); yield 0.5;
     ctx.story.lightsDim = true;
-    yield S.say('1f'); yield 1.2;
+    yield S.say('1f'); yield 0.8;
     yield S.say('1g'); yield S.say('1h');
     yield S.fade(1, 1.2);
   },
@@ -58,9 +58,9 @@ export const BEATS = {
     S.cut('hold');
     ctx.receiver.script.set(...LEFT_WING);   // Brass 31 is on the wing by the time we're in the pod
     const a = { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 };
-    S.camMove(a, { ...a, z: -5, pitch: -0.12 }, 15);
+    S.camMove(a, { ...a, z: -13, pitch: -0.1 }, 12);   // stops short of the pallet; the pod is beyond
     yield S.fade(0, 1.2);
-    yield 12.5;
+    yield 9.5;
     yield S.fade(1, 1.2);
     S.cut('pod');
     yield S.fade(0, 1.5);
