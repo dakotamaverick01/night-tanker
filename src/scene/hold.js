@@ -74,17 +74,20 @@ export function create(ctx) {
   add(bake(seats), web);
   // Meshy props (owner-approved hold reference): pallets under nets, a crew cot, gear stacks. Each loads once and
   // is copied (copies share geometry and texture; one draw each). [name, x, z, yaw, size (longest side, m)]
-  const PLACE = [['pallet', -0.55, -15, 0, 2.1], ['pallet', 0.55, -11.5, 0.05, 2.1], ['pallet', -0.5, -7.5, -0.04, 2.0],
-    ['cot', 0.95, -18.5, Math.PI / 2, 1.9], ['gear', -1.05, -18.8, 0.3, 1.1], ['gear', 1.05, -6, -0.4, 1.1], ['gear', -1.1, -4.5, 0.2, 1.0]];
+  // Kept out of the walk aft (story: x 0, z -24 to -13): cargo either side of a clear aisle |x| < 0.3. [.., lift]
+  const PLACE = [['pallet', 0.78, -16.2, 0, 1.0], ['pallet', 0.78, -16.2, 0.06, 1.0, 0.32], ['pallet', 0.78, -15.0, -0.03, 1.0],
+    ['pallet', 0.78, -11.6, 0.02, 1.0], ['pallet', 0.78, -11.6, -0.05, 1.0, 0.32], ['pallet', -0.78, -9.5, 0, 1.0], ['pallet', -0.78, -8.4, 0.04, 1.0],
+    ['cot', -0.85, -18.5, Math.PI / 2, 1.9], ['gear', -0.85, -15.4, 0.3, 0.9], ['gear', 0.82, -20.6, -0.4, 0.9], ['gear', -0.85, -12.6, 0.2, 0.8],
+    ['gear', 0.85, -6, -0.4, 1.0], ['gear', -0.9, -4.5, 0.2, 0.9]];
   for (const name of new Set(PLACE.map((p) => p[0]))) {
     const holder = new THREE.Group();
     loadJet(ctx, name, holder, { roughness: 1 }, 'props').then((mesh) => {
       const box = new THREE.Box3().setFromObject(mesh), size = box.getSize(new THREE.Vector3());
-      for (const [n, x, z, yaw, len] of PLACE) {
+      for (const [n, x, z, yaw, len, lift = 0] of PLACE) {
         if (n !== name) continue;
         const k = len / Math.max(size.x, size.z), c = mesh.clone();
         c.scale.multiplyScalar(k); c.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
-        const g = new THREE.Group(); g.add(c); g.rotation.y = yaw; g.position.set(x, Y0, z); root.add(g);
+        const g = new THREE.Group(); g.add(c); g.rotation.y = yaw; g.position.set(x, Y0 + lift, z); root.add(g);
       }
     }).catch(() => {});
   }
