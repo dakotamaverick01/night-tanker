@@ -105,3 +105,4 @@ canopy, receptacle and wing tops; the rear gets few. The tanker spends them on b
 | Task | Who | Result |
 | --- | --- | --- |
 | Stress test parts (tanker, A-10 + mist, mountains + cloud) | 3 Claude helper agents, Claude wired | Done 15 Dec; Claude removed a hinge box blocking the pod view, lightened the boom |
+| NEON-004 dark cockpit + cabin behind the seats | Neon | Done 15 Dec, passed review: cockpit 38-42 draws (one 50 straight back, exterior objects); Claude proposed a closer jump-seat camera to the story |
