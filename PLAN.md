@@ -1,14 +1,14 @@
 # Night Tanker plan
 
-## Status (14 Dec)
-- **Stage 1: feel and stress test.** In progress.
+## Status (15 Dec)
+- **Stage 1: feel and stress test.** Done 15 Dec; budgets locked below.
   1. Starter kit: done (engine, film look, speed test, test hub, checks, helper rules).
   2. Touch-control prototype: done; owner says the feel is fine (14 Dec). Rate steering (A) is the default.
      Note for the build: it's hard to tell what to aim at; the story needs to teach it (beat 3, the F-15E).
   3. Stress test: built by Claude with helper agents during the 15 Dec crash push (brief `NEON-001` kept as the spec;
      Neon not used). Three views: `pod`, `receiver`, `chase`; `?contact=1` starts plugged in, `?turb=0..3`.
      Owner's warm soaks (15 Dec, pr 1.5): pod 10.1 ms, receiver 9.3 ms of 26. Chase skipped (same objects).
-     Pod interior stand-in added after (`pod.js`, +31 draws, 1 red live light); one quick POD CHECK left, then budgets.
+     Pod interior stand-in added after (`pod.js`, 1 red live light); POD CHECK: 10.2 ms. Budgets locked.
 - Decided: phone held **sideways**; **all three jets built in Meshy** (no Sketchfab models), after the stress test.
 - Asset list from Scout: project files, `research/scout-001-assets.md`.
 
@@ -33,11 +33,31 @@ Not in it: shooting, real units, close-up crew faces, score, timer.
 3. Build the six beats on the director, voices.
 4. Polish and ship pass.
 
-## Budgets (warm iPhone, locked 30)
-To be set after the Stage 1 soak. Frame budget 26 ms warm (Lancaster figure, to be confirmed).
-Stress scene cost (headless, per pass): tanker 83k tris, A-10 52k, mountains 131k, cloud 2 draws, mist 1 draw;
-about 41 draws. The readout shows triangles about doubled because the film look draws the scene twice
-(main pass + glow occluder pass): judge triangles against that.
+## Budgets (warm iPhone, locked 30, pr 1.5; locked 15 Dec)
+Measured on the owner's warm phone, heaviest moment: pod view 10.1–10.2 ms, receiver view 9.3 ms, of a **26 ms**
+frame budget (33 ms is the 30 fps limit; the gap is heat margin). Every brief quotes its line; over budget = fix, not merge.
+
+| System | Budget ms | Measured (pod / receiver view) |
+| --- | --- | --- |
+| Film look | 3.5 | 0.9–1.3 / 3.3 |
+| Tanker | 3.0 | ~0 / 2.6 |
+| Receiver jet (A-10 or F-15E) | 2.0 | 1.6 / 0.4 |
+| Boom | 0.5 | 0.1 / 0 |
+| Pod interior, live lights (3 max), shadow (1 map) | 3.0 | lights 1.8 + shadow 0.8 / 2.4 + 1.3 |
+| Mountains | 1.5 | 0.5–1.2 / ~0 |
+| Cloud | 1.0 | 0.6–0.7 / 0.4 |
+| Fuel mist and effects | 1.0 | 0.8 / 0.3 |
+| Spare (heat, sound, Meshy detail, sharper picture) | 10.5 | – |
+| **Total** | **26.0** | **10.2 / 9.3** |
+
+Hard limits: 3 live lights, 1 shadow map (1024²), ≤ 80 draws, each `.js` < 15 KB, asset ≤ 2 MB.
+Readout triangles count the scene twice (film look's glow pass); about 500k on the readout is fine.
+
+**Where detail goes (owner, 15 Dec):** from the pod you see only the front third or so of the receiver, so
+Meshy jets spend triangles on the nose, canopy, receptacle area and wing tops; the rear gets few. The tanker gets
+its detail on the belly, boom area and what the receiver view shows. The pod window framing (how much you see)
+gets settled with a mock-up still in Stage 2, before the pod is built for real.
+Bold option, to try then: pr 2 for a sharper picture (there's room).
 
 ## Engine notes
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
