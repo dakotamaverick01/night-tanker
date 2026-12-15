@@ -121,6 +121,9 @@ export function create(ctx) {
       lamp.textContent = B.msgT > 0 ? B.msg : B.state === 'contact' ? '● CONTACT' : '● READY';
       lamp.style.color = B.state === 'contact' ? '#7dffb0' : B.msgT > 0 ? '#ff9a7a' : '#ffd28a';
       fuel.textContent = `FUEL ${Math.round(B.fuel).toLocaleString('en-US')} LB`;
+      // Stage A: status, position and fuel live on the pod's own panel (lamps, indicator, counter); this overlay
+      // only shows a short message (e.g. a disconnect) while it lasts.
+      panel.style.display = B.msgT > 0 ? 'flex' : 'none'; box.style.display = fuel.style.display = 'none';
     },
   };
 }

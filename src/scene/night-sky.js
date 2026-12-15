@@ -38,16 +38,16 @@ void main() {
 }`;
 
 const MOON_FS = /* glsl */ `
-uniform sampler2D uTex; uniform float uLoaded;
+uniform sampler2D uTex; uniform float uLoaded, uHalo;
 varying vec2 vU;
 void main() {
   vec2 d = (vU - 0.5) * 2.0;
   float r = length(d);
   float disc = smoothstep(0.13, 0.122, r);
-  vec3 tex = texture2D(uTex, d / 0.26 + 0.5).rgb;           // tools/sky.py: maria, craters, Tycho's rays
-  vec3 face = mix(vec3(0.9), pow(tex, vec3(1.5)) * 1.35, uLoaded);
-  float halo = exp(-r * 6.0) * 0.16 + exp(-r * 16.0) * 0.4;
-  vec3 c = vec3(1.0, 0.97, 0.9) * face * disc * 0.85 + vec3(0.55, 0.62, 0.8) * halo * (1.0 - disc);
+  vec3 tex = texture2D(uTex, d / 0.262 + 0.5).rgb;          // NASA LRO nearside mosaic (public domain), Stage A round 2
+  vec3 face = mix(vec3(0.9), pow(tex, vec3(1.15)) * 1.9, uLoaded);
+  float halo = (exp(-r * 6.0) * 0.16 + exp(-r * 16.0) * 0.4) * uHalo;
+  vec3 c = vec3(0.96, 0.97, 1.0) * face * disc * 0.8 + vec3(0.55, 0.62, 0.8) * halo * (1.0 - disc);
   gl_FragColor = vec4(c, 1.0);
 }`;
 // Stage A: the Milky Way glow (tools/sky.py, equirectangular), dust lanes and all. One draw, fades with the stars.
@@ -138,7 +138,7 @@ export function create(ctx) {
   const moonDir = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();
   ctx.moonDir = moonDir;   // Stage A: the moon shot (main.js) moves it behind the tanker for that view only
   const loader = new THREE.TextureLoader();
-  const moonU = { uTex: { value: null }, uLoaded: { value: 0 } };
+  const moonU = { uTex: { value: null }, uLoaded: { value: 0 }, uHalo: { value: 1 } };
   loader.load('assets/sky/moon.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; moonU.uTex.value = t; moonU.uLoaded.value = 1; });
   const mwU = { uTex: { value: null }, uFade: sMat.uniforms.uFade, uGain: { value: 0 } };
   loader.load('assets/sky/milkyway.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mwU.uTex.value = t; mwU.uGain.value = 0.3; });
@@ -173,9 +173,9 @@ export function create(ctx) {
   return {
     update(dt, t) {
       const c = ctx.camera.position;
-      stars.position.copy(c); mw.position.copy(c); mw.visible = mwU.uFade.value > 0.01;
+      stars.position.copy(c); mw.position.copy(c); mw.visible = mwU.uFade.value > 0.01 && !ctx.skyStrip;   // a painted sky (backdrop.js) replaces it
       moon.position.copy(c).addScaledVector(moonDir, R * 0.95);
-      moon.quaternion.copy(ctx.camera.quaternion); moon.scale.setScalar(R * 0.24 * (ctx.moonScale || 1));
+      moon.quaternion.copy(ctx.camera.quaternion); moonU.uHalo.value = ctx.moonHalo ?? 1; moon.scale.setScalar(R * 0.24 * (ctx.moonScale || 1));
       sMat.uniforms.uTime.value = t;
       // The deck is there on the way in, and gone before the run-up (travel = metres to the aiming point).
       const travel = ctx.raid ? ctx.raid.travel : 6000;

@@ -190,7 +190,7 @@ function build(ctx, root) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.64 }, uDawn: { value: 0 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
+      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.46 }, uDawn: { value: 0 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,

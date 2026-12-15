@@ -7,6 +7,22 @@
 import * as THREE from 'three';
 import { bake, Box, canvasTex, viewGate } from './util.js';
 import { addAftCabin } from './cockpit-aft.js';
+import { loadPerson } from './people.js';
+
+// The pilots' fake light: rim of warm red from the dome lights above, green spill from the panel below and ahead,
+// cool moonlight from the windscreen on edges facing forward. Adds emission, costs no lights.
+function pilotLit(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 Nw = normalize(normal); vec3 Vw = normalize(vViewPosition);
+      float rim = pow(1.0 - abs(dot(Nw, Vw)), 2.5);
+      vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), fwV = normalize((viewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
+      float up = max(dot(Nw, upV), 0.0), fw = max(dot(Nw, fwV), 0.0), dn = max(-dot(Nw, upV), 0.0);
+      totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.4, 0.25, 0.14) * (0.06 + 0.5 * rim) * (0.3 + up)
+        + vec3(0.25, 1.0, 0.45) * (0.05 + 0.2 * fw) + vec3(0.3, 0.45, 0.8) * rim * fw * 0.4);`);
+  };
+  return mat;
+}
 
 export const EYE = { x: 0.1, y: -1.0, z: -29.5, yaw: 0, pitch: -0.2 };   // jump seat, just behind and between
 
@@ -134,24 +150,15 @@ export function create(ctx) {
   add(bake([[new THREE.PlaneGeometry(0.11, 0.06), -0.14, -2.05, Z + 0.58, -Math.PI / 2 + 0.25], [new THREE.PlaneGeometry(0.11, 0.06), 0.14, -2.05, Z + 0.58, -Math.PI / 2 + 0.25]]),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.45, 0.14) }));
 
-  // Seats and pilots from behind (silhouettes only, no faces): slimmer shoulders and thin headset rim.
+  // Seats (backs low enough to show the pilots' shoulders) and the two pilots: sculpted figures (tools/people.py,
+  // olive flight suits and jackets, headsets with boom mics; no faces, seen from behind). The right-seat pilot's
+  // right hand is on the throttles. Lit by the red flood and dome lights, a green spill from the panel and a cool
+  // moon rim from the windscreen, faked in their material (people.js wrap, below).
   for (const s of [-1, 1]) {
-    const x = s * 0.6, z = Z + 1.5;
-    darkParts.push([Box(0.54, 0.8, 0.13), x, -2.12, z], [Box(0.32, 0.22, 0.11), x, -1.66, z],
-      [new THREE.CapsuleGeometry(0.145, 0.25, 4, 10), x, -1.84, z - 0.19, 0, 0, Math.PI / 2],
-      [new THREE.CylinderGeometry(0.055, 0.065, 0.12, 8), x, -1.66, z - 0.2],
-      [new THREE.SphereGeometry(0.095, 14, 10).scale(1, 1.14, 1.06), x, -1.5, z - 0.21],
-      [new THREE.TorusGeometry(0.106, 0.011, 6, 16, Math.PI), x, -1.5, z - 0.21, 0, Math.PI / 2, 0],
-      [new THREE.CylinderGeometry(0.042, 0.042, 0.036, 10), x - 0.106, -1.53, z - 0.21, 0, 0, Math.PI / 2],
-      [new THREE.CylinderGeometry(0.042, 0.042, 0.036, 10), x + 0.106, -1.53, z - 0.21, 0, 0, Math.PI / 2]);
-    // Stage A: arms. Both forearms forward to the yoke; the right-seat pilot's right hand rests on the throttles.
-    darkParts.push([new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), x - s * 0.2, -1.86, z - 0.38, 1.2, 0, s * 0.25],
-      [new THREE.CapsuleGeometry(0.045, 0.3, 4, 8), x - s * 0.2, -1.98, z - 0.62, 1.45, 0, 0]);
-    if (s > 0) darkParts.push([new THREE.CapsuleGeometry(0.05, 0.32, 4, 8), x - 0.2, -1.84, z - 0.35, 1.1, 0, 0.6],
-      [new THREE.CapsuleGeometry(0.045, 0.36, 4, 8), 0.18, -1.93, z - 0.55, 1.35, 0.9, 0], [Box(0.09, 0.05, 0.11, 1), 0.04, -1.9, Z + 0.95]);
-    // Thin moonlit rim along shoulders and upper headset edge
-    rims.push([new THREE.CapsuleGeometry(0.02, 0.24, 2, 6), x, -1.695, z - 0.22, 0, 0, Math.PI / 2],
-      [new THREE.TorusGeometry(0.107, 0.006, 4, 12, Math.PI * 0.8), x, -1.495, z - 0.24, 0, 0, Math.PI * 0.1]);
+    const x = s * 0.56, z = Z + 1.62;
+    darkParts.push([Box(0.56, 0.62, 0.12), x, -2.08, z + 0.2], [Box(0.5, 0.12, 0.5), x, -2.4, z - 0.05], [Box(0.06, 0.3, 0.5), x - s * 0.3, -2.23, z - 0.05]);
+    const fig = new THREE.Group(); fig.position.set(x, -2.2, z); root.add(fig);
+    loadPerson(ctx, s > 0 ? 'pilot-throttle' : 'pilot', pilotLit).then((g) => fig.add(g)).catch(() => {});
   }
   // Close the cockpit behind the jump seat (aft bulkhead, doorway curtain, bunk, circuit-breaker panel).
   addAftCabin(root, Z, shellParts, darkParts);
@@ -161,9 +168,9 @@ export function create(ctx) {
 
   // The flood: faint red fill only, shifted slightly aft to tint the bulkhead/bunk/breakers. Third and last live light.
   // Stage A: the two red dome lights on the overhead that the frame has, glowing (no light: the flood does the work).
-  add(bake([[new THREE.SphereGeometry(0.045, 12, 8).scale(1, 0.45, 1), -0.42, -0.62, Z + 1.15], [new THREE.SphereGeometry(0.045, 12, 8).scale(1, 0.45, 1), 0.42, -0.62, Z + 1.15]]),
+  add(bake([[new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), -0.5, -0.66, Z + 1.75], [new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), 0.5, -0.66, Z + 1.75]]),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 0.35, 0.2) }));
-  const flood = new THREE.PointLight(0xff4a2a, 4.0, 5.0, 1.3);
+  const flood = new THREE.PointLight(0xff6a3a, 3.0, 5.0, 1.3);
   flood.position.set(0, -0.85, Z + 2.1); root.add(flood);
   ctx.benchTargets.cockpit = { object: root, label: 'Cockpit hidden' };
   const gate = viewGate(ctx, 'cockpit', root);

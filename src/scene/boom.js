@@ -33,8 +33,8 @@ export function create(ctx) {
   ctx.plane.add(boom);
 
   // Built along +Z (aft) from the hinge, then aimed with lookAt each frame.
-  const outerM = new THREE.MeshStandardMaterial({ color: 0x8a919c, roughness: 0.55, metalness: 0.1, emissive: 0x161a22 });
-  const innerM = new THREE.MeshStandardMaterial({ color: 0xb4bbc6, roughness: 0.35, metalness: 0.3, emissive: 0x1c2029 });
+  const outerM = new THREE.MeshStandardMaterial({ color: 0x5e646c, roughness: 0.45, metalness: 0.35, emissive: 0x0c0f14 });   // Stage A: weathered grey, less flat white
+  const innerM = new THREE.MeshStandardMaterial({ color: 0x9aa2ae, roughness: 0.3, metalness: 0.55, emissive: 0x10141a });
   const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, FIXED, 12).rotateX(Math.PI / 2), outerM);
   outer.position.z = FIXED / 2;
   const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, EXT_MAX + 0.6, 10).rotateX(Math.PI / 2), innerM);

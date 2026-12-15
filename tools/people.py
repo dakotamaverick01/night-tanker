@@ -57,15 +57,15 @@ def human(f, M=np.eye(3), T=(0, 0, 0), spine=0.0, twist=0.0, head=(0.0, 0.0), ar
     # torso: hips, belly, chest (a flight jacket adds bulk), shoulders
     f.ell(W([0, 0.02, 0.0]), np.array([0.17, 0.12, 0.12]) * scale, SUIT, R=M)
     f.cone(W([0, 0.05, 0]), C([0, 0.28, 0.0]), 0.13 * scale, 0.15 * scale, SUIT)
-    f.ell(C([0, 0.34, 0.01]), np.array([0.20 if jacket else 0.18, 0.17, 0.125 if jacket else 0.11]) * scale, SUIT if not jacket else SUIT_D, R=M @ Rs)
-    for s in (-1, 1): f.ell(C([0.15 * s, 0.44, 0.01]), np.array([0.085, 0.07, 0.085]) * scale, SUIT_D if jacket else SUIT, R=M @ Rs)
+    f.ell(C([0, 0.34, 0.01]), np.array([0.225 if jacket else 0.19, 0.17, 0.125 if jacket else 0.11]) * scale, SUIT if not jacket else SUIT_D, R=M @ Rs)
+    for s in (-1, 1): f.ell(C([0.17 * s, 0.44, 0.01]), np.array([0.095, 0.075, 0.09]) * scale, SUIT_D if jacket else SUIT, R=M @ Rs)
     if jacket: f.cone(C([-0.09, 0.50, 0.03]), C([0.09, 0.50, 0.03]), 0.045 * scale, 0.045 * scale, SUIT_D, k=0.02)   # collar
     # neck and head (no face: seen from behind, or turned away)
     Rh = M @ Rs @ rot('y', head[1]) @ rot('x', -head[0])
     H = lambda p: C(neck0) + Rh @ (np.array(p) * scale)
     f.cone(C(neck0 - [0, 0.04, 0]), H([0, 0.08, 0]), 0.055 * scale, 0.05 * scale, CAP if cap else SKIN, k=0.02)
     f.ell(H([0, 0.17, 0.0]), np.array([0.078, 0.10, 0.095]) * scale, CAP if cap else SKIN, R=Rh)
-    f.ell(H([0, 0.20, 0.015]), np.array([0.083, 0.085, 0.095]) * scale, CAP if cap else (0.09, 0.08, 0.07), k=0.01, R=Rh)   # hair / cap
+    f.ell(H([0, 0.185, 0.022]), np.array([0.084, 0.102, 0.093]) * scale, CAP if cap else (0.05, 0.04, 0.035), k=0.01, R=Rh)   # hair / cap (covers the back of the head)
     if cap: f.ell(H([0, 0.235, 0.01]), np.array([0.07, 0.05, 0.08]) * scale, CAP, k=0.02, R=Rh)
     if headset:
         for s in (-1, 1): f.ell(H([0.088 * s, 0.165, 0.0]), np.array([0.03, 0.05, 0.045]) * scale, BLACK, k=0.005, R=Rh)
@@ -75,7 +75,7 @@ def human(f, M=np.eye(3), T=(0, 0, 0), spine=0.0, twist=0.0, head=(0.0, 0.0), ar
         f.cone(H([-0.09, 0.15, -0.02]), H([-0.06, 0.09, -0.11]), 0.008 * scale, 0.008 * scale, BLACK, k=0.003)   # boom mic
     # arms: (flex forward, abduct out, elbow bend)
     for s, (fl, ab, el) in zip((-1, 1), arms):
-        sh = np.array([0.19 * s, 0.43, 0.01])
+        sh = np.array([0.215 * s, 0.43, 0.01])
         down = rot('z', s * ab) @ np.array([0, -np.cos(fl), -np.sin(fl)])
         fore = rot('z', s * ab) @ np.array([0, -np.cos(fl + el), -np.sin(fl + el)])
         e = sh + down * 0.29; w = e + fore * 0.26
@@ -105,7 +105,7 @@ def mesh(f, lo, hi, step=0.011, tris=7000, name='x', extra=None):
     m = trimesh.Trimesh(v2, f2, process=True)
     m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.c_[(np.clip(col, 0, 1) * 255).astype(np.uint8), np.full(len(v2), 255, np.uint8)])
     OUT.mkdir(parents=True, exist_ok=True)
-    (trimesh.Scene(extra(m)) if extra else m).export(OUT / f'{name}.glb')
+    (trimesh.Scene(extra(m)) if extra else m).export(OUT / f'{name}.glb', include_normals=True)
     print(name, len(m.vertices), 'verts', len(m.faces), 'tris', m.bounds.round(2).tolist())
 
 
