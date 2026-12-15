@@ -8,7 +8,12 @@ import { createAutoRes } from './core/autores.js';
 import { createReport } from './core/report.js';
 import * as nightSky from './scene/night-sky.js';
 import * as shake from './scene/shake.js';
-import * as starter from './scene/starter.js';
+import * as terrain from './scene/terrain.js';
+import * as cloud from './scene/cloud.js';
+import * as tanker from './scene/tanker.js';
+import * as receiverA10 from './scene/receiver-a10.js';
+import * as leak from './scene/leak.js';
+import * as turbulence from './scene/turbulence.js';
 import * as boom from './scene/boom.js';
 import * as touch from './scene/touch.js';
 
@@ -17,8 +22,11 @@ const PITCH_LIMIT = 1.3;
 
 // Seats: where the camera sits, in the tanker's frame (metres; nose towards -Z, so aft is +Z).
 // The boom pod: the operator lies face-down at the tail, looking aft and down through the window.
+// `ride: 'receiver'` = the seat is in the receiver jet's frame and moves with it (turbulence included).
 export const VIEWS = {
-  pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6 },
+  pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
+  receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
+  chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
 };
 
 const q = new URLSearchParams(location.search);
@@ -32,7 +40,7 @@ const camQ = (q.get('cam') || '').split(',').map(Number);
 const seat = camQ.length === 5 && camQ.every(Number.isFinite)
   ? { x: camQ[0], y: camQ[1], z: camQ[2], yaw: camQ[3], pitch: camQ[4] } : VIEWS[viewName];
 
-// Drag to look (one finger anywhere), as in the Lancaster. The boom controls will claim their own screen areas.
+// Drag to look (one finger anywhere), as in the Lancaster. In the pod, touch.js covers the screen instead.
 let yaw = seat.yaw, pitch = seat.pitch, lookId = null, lookX = 0, lookY = 0;
 const dom = ctx.renderer.domElement;
 dom.addEventListener('pointerdown', (e) => {
@@ -55,9 +63,14 @@ ctx.camera.updateProjectionMatrix();
 
 const SCENE_MODULES = [
   ['night-sky', nightSky],
-  ['starter', starter],
+  ['terrain', terrain],
+  ['cloud', cloud],
+  ['tanker', tanker],
+  ['receiver', receiverA10],   // replaces starter.js (kept in the repo as the simple stand-in)
+  ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
+  ['turbulence', turbulence],
   ['boom', boom],
-  ['touch', touch],
+  ...(seat.touch ? [['touch', touch]] : []),
   ['shake', shake],
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
@@ -80,6 +93,7 @@ document.getElementById('go').addEventListener('click', () => {
 });
 
 let last = performance.now(), odd = false, shadowN = 0;
+const ridePos = new ctx.THREE.Vector3();
 ctx.shadowEvery = 2;
 const byModule = {};
 
@@ -92,8 +106,17 @@ function frame(now) {
   const t = now / 1000;
   const c0 = performance.now();
 
-  ctx.camera.position.set(seat.x, seat.y, seat.z);
-  ctx.camera.rotation.set(pitch, yaw, 0);
+  if (seat.ride && ctx.receiver) {
+    const g = ctx.receiver.group;
+    g.updateMatrixWorld();
+    ridePos.set(seat.x, seat.y, seat.z);
+    ctx.plane.worldToLocal(g.localToWorld(ridePos));
+    ctx.camera.position.copy(ridePos);
+    ctx.camera.rotation.set(pitch + g.rotation.x, yaw + g.rotation.y, g.rotation.z);
+  } else {
+    ctx.camera.position.set(seat.x, seat.y, seat.z);
+    ctx.camera.rotation.set(pitch, yaw, 0);
+  }
 
   for (let i = 0; i < modules.length; i++) {
     if (!bench) { modules[i].update?.(dt, t); continue; }
