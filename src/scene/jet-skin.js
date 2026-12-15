@@ -22,6 +22,7 @@ const VERT_BODY = `#include <begin_vertex>
   vJetN = normalize(mat3(uJetM) * objectNormal);`;
 
 const FRAG_HEAD = `uniform sampler2D uWeather; uniform sampler2D uAtlas; uniform vec4 uW; uniform float uTile; uniform float uGlow; uniform vec3 uBounce;
+uniform vec3 uSkyHi, uSkyLo, uMoonW; uniform float uSheen, uAlb;   // Stage A: sky sheen + moon glint (target frame 2)
 uniform vec4 uDB[NDEC]; uniform highp sampler2D uDD;   // per marking: bounding sphere here, the rest in uDD (4 texels)
 #ifdef NHOLE
 uniform vec3 uHoles[NHOLE]; uniform vec4 uWing;
@@ -34,7 +35,19 @@ vec3 jetBump(vec3 sp, vec3 n, vec2 dH, float fd) {
 }
 `;
 
+// Sky sheen: the paint reflects a two-tone sky (moonlit above, dark ground below) and a hard moon glint, weighted by
+// Fresnel and gloss. No env map, no light: a few ALU per pixel. dawn.js warms uSkyHi/uMoonW's colour via uniforms.
+const SHEEN = `{
+  vec3 vN = normalize(normal), vV = normalize(vViewPosition);
+  vec3 rw = (vec4(reflect(-vV, vN), 0.0) * viewMatrix).xyz;
+  float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(vN, vV), 0.0, 1.0), 4.0);
+  float gloss = 1.0 - roughnessFactor;
+  vec3 sky = mix(uSkyLo, uSkyHi, smoothstep(-0.25, 0.45, rw.y));
+  float glint = pow(max(dot(normalize(rw), uMoonW), 0.0), 60.0 + 400.0 * gloss);
+  totalEmissiveRadiance += uSheen * (sky * fr * (0.35 + gloss) + vec3(1.0, 0.96, 0.9) * glint * gloss * 2.5);
+}`;
 const FRAG_PAINT = `#include <map_fragment>
+  diffuseColor.rgb *= uAlb;
   vec3 jN = normalize(vJetN), aN = abs(jN);
   vec2 wuv = aN.y > max(aN.x, aN.z) ? vJet.xz : (aN.x > aN.z ? vJet.yz : vJet.xy);
   vec4 wt = texture2D(uWeather, wuv / uTile);
@@ -120,6 +133,8 @@ export function skinJet(mesh, name, opts = {}) {
     uW: { value: new THREE.Vector4(spec.weather.panel, spec.weather.grime, spec.weather.streak, spec.weather.edge) },
     uTile: { value: 4.5 }, uBounce: { value: new THREE.Color(opts.bounce ?? 0x4c586f) }, uGlow: { value: opts.glow ?? 0.4 },
     uDB: { value: DB }, uDD: { value: dd },
+    uSkyHi: { value: new THREE.Color(0.05, 0.065, 0.11) }, uSkyLo: { value: new THREE.Color(0.012, 0.014, 0.022) },
+    uMoonW: { value: new THREE.Vector3(-0.3, 0.2, 0.93).normalize() }, uSheen: { value: opts.sheen ?? 1 }, uAlb: { value: spec.look.albedo ?? 1 },
     uHoles: { value: holes ? holes.map((h) => new THREE.Vector3(...h)) : [] },
     uWing: { value: holes ? new THREE.Vector4(spec.wing.x[0], spec.wing.x[1], spec.wing.y[0], spec.wing.y[1]) : new THREE.Vector4() },
   };
@@ -136,7 +151,7 @@ export function skinJet(mesh, name, opts = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + jRough, 0.12, 1.0);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = clamp(metalnessFactor + jMetal, 0.0, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = jetBump(-vViewPosition, normal, vec2(dFdx(jH), dFdy(jH)) * 0.6, faceDirection);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += jGlow + diffuseColor.rgb * uBounce * smoothstep(-0.1, -0.9, jN.y);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += jGlow + diffuseColor.rgb * uBounce * smoothstep(-0.1, -0.9, jN.y);\n' + SHEEN);
   };
   m.customProgramCacheKey = () => 'jetskin-' + name + (holes ? '-dmg' : '');
   m.needsUpdate = true;

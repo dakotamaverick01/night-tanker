@@ -128,7 +128,7 @@ export function create(ctx) {
   add(bake(backs), black, wide);
 
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
-  const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
+  const flood = new THREE.PointLight(0xff4a30, 1.4, 2.5, 1.5);
   flood.position.set(0, 0.35, 0.15); root.add(flood);
 
   root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });

@@ -109,7 +109,8 @@ varying vec3 vDir;
 void main() {
   vec2 q = vP / ${(2 * NEAR.half).toFixed(1)} + 0.5;   // the sharp satellite-snow patch under the jets
   float e = max(abs(q.x - 0.5), abs(q.y - 0.5));
-  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e)) * uExp * uTint;
+  vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e));
+  c = pow(c, vec3(1.55)) * uExp * uTint * 1.0;   // Stage A: deep night valleys, silver snow (target frame 2)
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
@@ -187,7 +188,7 @@ function build(ctx, root) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.64 }, uTint: { value: new THREE.Color(1, 1, 1) },
+      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.64 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,

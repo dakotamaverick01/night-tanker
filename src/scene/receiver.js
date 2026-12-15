@@ -23,7 +23,7 @@ export function create(ctx) {
   ctx.scene.add(root);
 
   // The two live lights (kept from starter.js). The moon casts the one shadow map, fitted around both jets.
-  const moon = new THREE.DirectionalLight(0xbfcce8, 3.0);
+  const moon = new THREE.DirectionalLight(0xbfcce8, 2.3);   // Stage A: darker jets, glints carry them
   const aim = new THREE.Object3D(); aim.position.set(0, -5, 6);
   moon.target = aim;
   moon.position.copy(aim.position).addScaledVector(new THREE.Vector3(-400, 600, 900).normalize(), 80);
