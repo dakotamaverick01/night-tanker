@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Tanker sounds</title>
+<style>
+  body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 14px 120px; background: #05070b; color: #dcd5c4;
+    font: 16px/1.45 system-ui, sans-serif; }
+  h1 { font: normal 22px Georgia, serif; letter-spacing: .12em; margin: 4px 0 6px; }
+  h2 { font: normal 17px Georgia, serif; color: #c9a24a; margin: 26px 0 8px; letter-spacing: .05em; }
+  p.how { margin: 0 0 10px; opacity: .85; font-size: 14px; }
+  .card { border: 1px solid #3a3a30; border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; background: #0d1016; }
+  .card.keep { border-color: #6c6; } .card.maybe { border-color: #c9a24a; } .card.no { opacity: .5; }
+  .d { color: #f0e6d0; } .src { font-size: 12px; opacity: .6; margin: 4px 0 8px; }
+  .src a { color: inherit; }
+  .play { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #556; background: #182030; color: #dfe8ff; }
+  .play.on { background: #2b4a2b; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row button { flex: 1; padding: 11px 0; font-size: 15px; border-radius: 10px; border: 1px solid #444; background: #11151c; color: #ddd; }
+  .keep .k { background: #2b4a2b; } .maybe .m { background: #4a3d1b; } .no .n { background: #4a2020; }
+  textarea { width: 100%; box-sizing: border-box; margin-top: 8px; min-height: 38px; font: 15px system-ui; background: #0a0c10;
+    color: #ddd; border: 1px solid #333; border-radius: 8px; padding: 6px 8px; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+    background: #0b0e14ee; border-top: 1px solid #333; display: flex; gap: 10px; align-items: center; }
+  #bar button { flex: 0 0 auto; padding: 12px 20px; font-size: 16px; border-radius: 10px; border: 0; background: #c9a24a; color: #111; }
+  #count { flex: 1; font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<h1>NIGHT TANKER SOUNDS</h1>
+<p class="how">Headphones on. Tap a sound to play it, then <b>Keep</b>, <b>Maybe</b> or <b>No</b>. Type a note if you like.
+If you hear a person talking in a clip, mark it No. When done, tap <b>Copy</b> and paste it in the chat.
+Your choices stay on this phone if you leave and come back.</p>
+<p class="how">The first group is real sound recorded inside KC-135 boom pods (US military, free to use).
+The rest are free sounds from other places, as stand-ins.</p>
+<div id="list"></div>
+<div id="bar"><span id="count"></span><button id="copy">Copy</button></div>
+<script>
+const S = [
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-a10-night-2014",
+"d": "Real boom pod, A-10s, 2014 (night-vision footage). Steady roar of air and engines.",
+"t": "U.S. KC-135 Refuels U.S. A-10",
+"a": "MSgt Eric Mann / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/398303"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-a10-2016",
+"d": "Real boom pod, A-10s, 2016. Louder, more wind on the window.",
+"t": "KC-135 Refuels A-10's",
+"a": "SSgt David Asbra / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/475371"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-a10-2020",
+"d": "Real boom pod, A-10s, 2020. Very loud and close.",
+"t": "KC135 refueling A10 B-Roll",
+"a": "MSgt Chelsea FitzPatrick / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/913244"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-f15e-approach",
+"d": "Real boom pod, F-15E coming in (2023). Quieter, before contact.",
+"t": "F-15E Strike Eagle Refueling B-Roll",
+"a": "SrA Krista Reed Choate / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/880250"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-f15e-steady",
+"d": "Same flight, during the refuel. Fuller roar.",
+"t": "F-15E Strike Eagle Refueling B-Roll",
+"a": "SrA Krista Reed Choate / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/880250"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-f15e-event",
+"d": "Same flight: a short loud moment in the middle, possibly a clunk or disconnect. Listen for it.",
+"t": "F-15E Strike Eagle Refueling B-Roll",
+"a": "SrA Krista Reed Choate / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/880250"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-night-f15e-2021",
+"d": "Real boom pod at night, F-15E on the boom (2021). Softer, darker.",
+"t": "97th EARS refuel F-15s & F-16s during night ops",
+"a": "SSgt Brennen Lege / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/794941"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-night-refuel-2019",
+"d": "Night refuel over the desert (2019). Low, distant rumble.",
+"t": "KC-135 Stratotanker refuels A-10 Thunderbolt IIs",
+"a": "SSgt Erin Piazza / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/685046"
+},
+{
+"g": "Inside the boom pod (real KC-135)",
+"f": "dvids-pod-sunset-2025",
+"d": "Real boom pod at sunset/night (2025). Smooth, even roar.",
+"t": "Broll: US, Morocco conduct air-to-air refueling night operations",
+"a": "TSgt Jacob Wongwai / DVIDS",
+"l": "Public domain (US government work)",
+"u": "https://www.dvidshub.net/video/963761"
+},
+{
+"g": "Engines and cabin (airliners, as backup)",
+"f": "fs-451741",
+"d": "Big jet in cruise, heavy engine and air noise, voices buried.",
+"t": "Plane Cabin.wav",
+"a": "richwise",
+"l": "CC0",
+"u": "https://freesound.org/people/richwise/sounds/451741/"
+},
+{
+"g": "Engines and cabin (airliners, as backup)",
+"f": "fs-433005",
+"d": "Boeing 737 cruising, cabin ambience.",
+"t": "Boeing 737 Lot ambiance",
+"a": "fassaria",
+"l": "CC0",
+"u": "https://freesound.org/people/fassaria/sounds/433005/"
+},
+{
+"g": "Engines and cabin (airliners, as backup)",
+"f": "fs-585510",
+"d": "737 cabin noise at 10,000 ft.",
+"t": "Mono 737 cabin noise at 10k feet",
+"a": "itinerantmonk108",
+"l": "CC0",
+"u": "https://freesound.org/people/itinerantmonk108/sounds/585510/"
+},
+{
+"g": "Engines and cabin (airliners, as backup)",
+"f": "fs-152579",
+"d": "Boeing 777 engines from inside (some voices).",
+"t": "Boeing 777 interior jet engines inside",
+"a": "Pashee",
+"l": "CC-BY 4.0",
+"u": "https://freesound.org/people/Pashee/sounds/152579/"
+},
+{
+"g": "Engines and cabin (airliners, as backup)",
+"f": "fs-733735",
+"d": "400 Hz electrical hum heard in big jets. Good quiet bed under everything.",
+"t": "400Hz electrical mains hum (airplane APU)",
+"a": "chungus43A",
+"l": "CC0",
+"u": "https://freesound.org/people/chungus43A/sounds/733735/"
+},
+{
+"g": "Wind",
+"f": "fs-708747",
+"d": "Strong wind against a building, from inside. Gusty.",
+"t": "Strong wind interior roomtone",
+"a": "xkeril",
+"l": "CC0",
+"u": "https://freesound.org/people/xkeril/sounds/708747/"
+},
+{
+"g": "Wind",
+"f": "fs-97395",
+"d": "Air hiss from a jet cabin vent. Thin and steady.",
+"t": "Jet interior ambience JPN",
+"a": "jpnien",
+"l": "CC0",
+"u": "https://freesound.org/people/jpnien/sounds/97395/"
+},
+{
+"g": "Turbulence rattles",
+"f": "fs-591664",
+"d": "Strong wind with metal rattling (loop).",
+"t": "Ambiance_Wind_Strong_Warehouse_Loop",
+"a": "Nox_Sound",
+"l": "CC0",
+"u": "https://freesound.org/people/Nox_Sound/sounds/591664/"
+},
+{
+"g": "Turbulence rattles",
+"f": "fs-860227",
+"d": "Old train cabin shaking and rattling. For rough air.",
+"t": "Alishan Forest Railway - Train Interior - High Rattling & Vibration",
+"a": "BayTsai",
+"l": "CC0",
+"u": "https://freesound.org/people/BayTsai/sounds/860227/"
+},
+{
+"g": "Turbulence rattles",
+"f": "fs-104371",
+"d": "Medium-heavy metal things rattling.",
+"t": "Metal Thing Medium-Heavy Rattling",
+"a": "RutgerMuller",
+"l": "CC0",
+"u": "https://freesound.org/people/RutgerMuller/sounds/104371/"
+},
+{
+"g": "Turbulence rattles",
+"f": "fs-508281",
+"d": "Metal creaks and squeaks from an old truck.",
+"t": "Old_Truck_Metal_Squeaks-Creaks-Rattle-Impact",
+"a": "dilsun",
+"l": "CC0",
+"u": "https://freesound.org/people/dilsun/sounds/508281/"
+},
+{
+"g": "Contact clunk (nozzle locks in)",
+"f": "fs-805645",
+"d": "Heavy steel door locking. Deep clunk.",
+"t": "Bomb shelter door locking mechanism 3",
+"a": "giddster",
+"l": "CC0",
+"u": "https://freesound.org/people/giddster/sounds/805645/"
+},
+{
+"g": "Contact clunk (nozzle locks in)",
+"f": "fs-818290",
+"d": "Heavy door lock on and off. Low mechanical thunk.",
+"t": "Door Lock On, Off",
+"a": "microman502",
+"l": "CC0",
+"u": "https://freesound.org/people/microman502/sounds/818290/"
+},
+{
+"g": "Contact clunk (nozzle locks in)",
+"f": "fs-391794",
+"d": "Metal bolt slides and clunks (several takes).",
+"t": "METAL SFX & FOLEY, Metal slide, clunk and clink (door bolt)",
+"a": "Alexbuk",
+"l": "CC0",
+"u": "https://freesound.org/people/Alexbuk/sounds/391794/"
+},
+{
+"g": "Disconnect (nozzle lets go)",
+"f": "fs-341200",
+"d": "Train door closing with an air hiss.",
+"t": "train door close 1a",
+"a": "Yoyodaman234",
+"l": "CC0",
+"u": "https://freesound.org/people/Yoyodaman234/sounds/341200/"
+},
+{
+"g": "Disconnect (nozzle lets go)",
+"f": "fs-751354",
+"d": "Air bursts and releases (several).",
+"t": "AIRBrst_Air Pump Release Variations",
+"a": "itmightgetloud",
+"l": "CC0",
+"u": "https://freesound.org/people/itmightgetloud/sounds/751354/"
+},
+{
+"g": "Fuel flowing",
+"f": "fs-554314",
+"d": "Water rushing through a metal pipe with an engine running.",
+"t": "water pipe.wav",
+"a": "finneganmilla",
+"l": "CC0",
+"u": "https://freesound.org/people/finneganmilla/sounds/554314/"
+},
+{
+"g": "Fuel flowing",
+"f": "fs-104087",
+"d": "Pressure pipes ticking and hissing.",
+"t": "Pressure Meter Pipe Noises 1",
+"a": "RutgerMuller",
+"l": "CC0",
+"u": "https://freesound.org/people/RutgerMuller/sounds/104087/"
+},
+{
+"g": "Boom moving (motor whine)",
+"f": "fs-824121",
+"d": "Small servo motor whirring.",
+"t": "ServoMotor.wav",
+"a": "derjuli",
+"l": "CC0",
+"u": "https://freesound.org/people/derjuli/sounds/824121/"
+},
+{
+"g": "Boom moving (motor whine)",
+"f": "fs-188821",
+"d": "Bigger machine servo noises.",
+"t": "Servo noises",
+"a": "peridactyloptrix",
+"l": "CC0",
+"u": "https://freesound.org/people/peridactyloptrix/sounds/188821/"
+},
+{
+"g": "Radio",
+"f": "fs-753584",
+"d": "Radio hiss, static and buzzing.",
+"t": "Radio noise and static",
+"a": "LukaCafuka",
+"l": "CC0",
+"u": "https://freesound.org/people/LukaCafuka/sounds/753584/"
+},
+{
+"g": "Radio",
+"f": "fs-154654",
+"d": "Walkie-talkie static.",
+"t": "Walkie_Talkie_Static",
+"a": "crcavol",
+"l": "CC0",
+"u": "https://freesound.org/people/crcavol/sounds/154654/"
+},
+{
+"g": "Radio",
+"f": "fs-760245",
+"d": "Burst at the end of a radio call.",
+"t": "Walkie-talkie end of transmission",
+"a": "LukaCafuka",
+"l": "CC0",
+"u": "https://freesound.org/people/LukaCafuka/sounds/760245/"
+},
+{
+"g": "Radio",
+"f": "fs-524205",
+"d": "Radio sign-off squelch.",
+"t": "Radio Sign Off / Squelch",
+"a": "JovianSounds",
+"l": "CC0",
+"u": "https://freesound.org/people/JovianSounds/sounds/524205/"
+},
+{
+"g": "Radio",
+"f": "fs-264995",
+"d": "Old intercom: static and button clicks.",
+"t": "Intercom static and buttons",
+"a": "sethlind",
+"l": "CC0",
+"u": "https://freesound.org/people/sethlind/sounds/264995/"
+},
+{
+"g": "Switches",
+"f": "fs-795663",
+"d": "Old metal toggle switch.",
+"t": "toggle switch 1",
+"a": "TheTechTinkerer",
+"l": "CC0",
+"u": "https://freesound.org/people/TheTechTinkerer/sounds/795663/"
+},
+{
+"g": "Fighters outside",
+"f": "fs-733117",
+"d": "Real F/A-18s flying over (a crowd far off).",
+"t": "Military aircraft F/A-18 flyover, distant crowd noise",
+"a": "gpag1",
+"l": "CC0",
+"u": "https://freesound.org/people/gpag1/sounds/733117/"
+},
+{
+"g": "Fighters outside",
+"f": "fs-152540",
+"d": "Made-up twin jet engines: spool up, idle, spool down.",
+"t": "two_jet_engines.wav",
+"a": "minian89",
+"l": "CC0",
+"u": "https://freesound.org/people/minian89/sounds/152540/"
+}
+];
+const KEY = 'nt-sounds-v1';
+const st = JSON.parse(localStorage.getItem(KEY) || '{}');
+const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); count(); };
+const list = document.getElementById('list');
+let group = '', playing = null;
+for (const s of S) {
+  if (s.g !== group) { group = s.g; const h = document.createElement('h2'); h.textContent = group; list.append(h); }
+  const c = document.createElement('div'); c.className = 'card';
+  const v = st[s.f] || {};
+  c.innerHTML = '<div class="d"></div><div class="src"></div><button class="play">▶ Play</button>' +
+    '<div class="row"><button class="k">Keep</button><button class="m">Maybe</button><button class="n">No</button></div>' +
+    '<textarea placeholder="Note (optional)"></textarea>';
+  c.querySelector('.d').textContent = s.d;
+  const a = document.createElement('a'); a.href = s.u; a.target = '_blank'; a.textContent = s.a + ' · ' + s.l;
+  c.querySelector('.src').append(a);
+  const audio = new Audio(); audio.preload = 'none'; audio.src = 'sounds/' + s.f + '.m4a';
+  const pb = c.querySelector('.play');
+  pb.onclick = () => {
+    if (playing && playing !== audio) { playing.pause(); }
+    if (audio.paused) { audio.play(); } else { audio.pause(); }
+  };
+  audio.onplay = () => { playing = audio; pb.classList.add('on'); pb.textContent = '❚❚ Playing'; };
+  audio.onpause = audio.onended = () => { pb.classList.remove('on'); pb.textContent = '▶ Play'; };
+  const set = (p) => { st[s.f] = Object.assign(st[s.f] || {}, { p }); c.className = 'card ' + p; save(); };
+  c.querySelector('.k').onclick = () => set('keep');
+  c.querySelector('.m').onclick = () => set('maybe');
+  c.querySelector('.n').onclick = () => set('no');
+  const t = c.querySelector('textarea'); t.value = v.n || '';
+  t.oninput = () => { st[s.f] = Object.assign(st[s.f] || {}, { n: t.value }); save(); };
+  if (v.p) c.className = 'card ' + v.p;
+  list.append(c);
+}
+function count() {
+  const n = S.filter(s => st[s.f] && st[s.f].p).length;
+  document.getElementById('count').textContent = n + ' of ' + S.length + ' marked';
+}
+count();
+document.getElementById('copy').onclick = async () => {
+  const lines = ['SOUNDS v1'];
+  for (const s of S) { const v = st[s.f] || {}; lines.push(s.f + ': ' + (v.p || '-') + (v.n ? ' (' + v.n.replace(/\n/g, ' ') + ')' : '')); }
+  const txt = lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); document.getElementById('copy').textContent = 'Copied'; }
+  catch (e) { prompt('Copy this:', txt); }
+};
+</script>
+</body>
+</html>
