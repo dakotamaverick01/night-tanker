@@ -64,7 +64,7 @@ export function create(ctx) {
 
   // Night values, captured from each module once everything has loaded (terrain arrives late), and dawn targets.
   const N = {}, D = {
-    bg: new THREE.Color(0.12, 0.13, 0.19), exp: 0.48, haze: new THREE.Color(0.11, 0.11, 0.15), glow: new THREE.Color(0.45, 0.24, 0.13),
+    bg: new THREE.Color(0.12, 0.13, 0.19), exp: 0.48, tint: new THREE.Color(1.3, 0.95, 0.78), haze: new THREE.Color(0.11, 0.11, 0.15), glow: new THREE.Color(0.45, 0.24, 0.13),
     dark: new THREE.Color(0.11, 0.1, 0.13), lit: new THREE.Color(0.42, 0.32, 0.28), silver: new THREE.Color(0.7, 0.42, 0.26),
     hazeCol: new THREE.Color(0.13, 0.12, 0.16), moonCol: new THREE.Color(1.0, 0.72, 0.52), moonI: 2.2,
     skyC: new THREE.Color(0.45, 0.5, 0.68), gndC: new THREE.Color(0.12, 0.1, 0.1), skyI: 1.3,
@@ -74,7 +74,7 @@ export function create(ctx) {
   captured = true;
   N.bg = ctx.scene.background.clone();
   tu = T.terrain?.uniforms; wu = T.wisps?.uniforms; hu = T.haze?.uniforms;
-  if (tu) { N.exp = tu.uExp.value; N.haze = tu.uHaze.value.clone(); N.glow = tu.uGlow.value.clone(); N.moon = tu.uMoon.value.clone(); tu.uMoon.value = tu.uMoon.value.clone(); }
+  if (tu) { N.exp = tu.uExp.value; N.tint = tu.uTint.value.clone(); N.haze = tu.uHaze.value.clone(); N.glow = tu.uGlow.value.clone(); N.moon = tu.uMoon.value.clone(); tu.uMoon.value = tu.uMoon.value.clone(); }
   if (wu) { N.dark = wu.uDark.value.clone(); N.lit = wu.uLit.value.clone(); N.silver = wu.uSilver.value.clone(); }
   if (hu) N.hazeCol = hu.uCol.value.clone();
   if (T.moonLight) { N.moonCol = T.moonLight.color.clone(); N.moonI = T.moonLight.intensity; }
@@ -87,7 +87,7 @@ export function create(ctx) {
     skyMat.uniforms.uK.value = k; dome.visible = k > 0.002;
     if (T.stars) T.stars.uniforms.uFade.value = 1 - k * 0.97;
     if (T.moon) T.moon.visible = k < 0.8;
-    if (tu) { tu.uExp.value = L(N.exp, D.exp, k); blendColor(tu.uHaze.value, N.haze, D.haze, k); blendColor(tu.uGlow.value, N.glow, D.glow, k);
+    if (tu) { tu.uExp.value = L(N.exp, D.exp, k); if (T.villages) T.villages.opacity = 1 - 0.85 * k; blendColor(tu.uTint.value, N.tint, D.tint, k); blendColor(tu.uHaze.value, N.haze, D.haze, k); blendColor(tu.uGlow.value, N.glow, D.glow, k);
       tu.uMoon.value.copy(N.moon).lerp(SUN, k).normalize(); }
     if (wu) { blendColor(wu.uDark.value, N.dark, D.dark, k); blendColor(wu.uLit.value, N.lit, D.lit, k); blendColor(wu.uSilver.value, N.silver, D.silver, k); }
     if (hu) blendColor(hu.uCol.value, N.hazeCol, D.hazeCol, k);

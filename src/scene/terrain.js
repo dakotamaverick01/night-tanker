@@ -2,7 +2,7 @@
 // assets/terrain/hindukush.bin: the mouth of the Panjshir, flying south-west home to Bagram (ahead, ~47 km), the high
 // range aft under the boom pod. Peaks 2-3.5 km below the jets (flying at ALT), valleys 5-6 km.
 // One height grid (256x256 segments = 131k triangles, 1 draw, 0 lights) with a 2048² colour texture painted in code
-// (baked moonlight, cast shadows, snow on the ridges, brush strokes) and its own exponential haze.
+// (baked moonlight, cast shadows, gullies, snow, faint brush dabs), its own haze, and village lights (1 draw).
 // Trick: the grid is built at true size (out to ~66 km, spacing stretched away from the centre so the edge sits
 // ~2° below the horizon) and drawn scaled down about the camera so it fits inside the far plane (4000). Scaling
 // about the eye leaves the picture unchanged; the terrain is drawn first and then clears depth, so everything
@@ -15,8 +15,9 @@ const TEX = 2048;
 const A = 6000, B = 60000;     // stretch: x = A*u + B*u|u|^5 (u in -1..1) -> ~47 m spacing near, 66 km edge
 const ALT = 7600;              // the jets' altitude above sea level (about FL250)
 const BASE = 1500 - ALT;       // valley floors, scene metres
-const DEM = { n: 768, half: 66000 };   // tools/dem.py grid
-let dem = null;                // Int16Array of metres above sea level, filled in create()
+const DEM = { n: 768, half: 66000 };   // tools/dem.py grid (~172 m spacing)
+const NEAR = { n: 768, half: 16000 };  // hindukush-near.bin: the close range at ~42 m, for crisp gullies under the pod
+let dem = null, near = null;   // Int16Array of metres above sea level, filled in create()
 const S = 3700 / (Math.SQRT2 * (A + B) + 2000);   // drawn scale about the camera
 const MOON = new THREE.Vector3(-0.3, 0.2, 0.93).normalize();   // same as night-sky.js
 const LIT = new THREE.Vector3(-0.3, 0.6, 0.93).normalize();     // painted light on the range: the moon, raised so peaks read
@@ -54,13 +55,18 @@ function gnoise(x, y) {
 
 // Height (scene metres) at true world x, z: the real ground (bilinear), plus fine ridged detail below the data's
 // ~170 m spacing. `foot` = sample spacing: detail finer than that fades out (no aliasing).
+function sample(G, D, x, z) {
+  const g = (D.n - 1) / (2 * D.half);
+  const fx = Math.min(D.n - 1.001, Math.max(0, (x + D.half) * g)), fz = Math.min(D.n - 1.001, Math.max(0, (z + D.half) * g));
+  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * D.n + i;
+  return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + D.n] * (1 - u) + G[k + D.n + 1] * u) * v;
+}
 function height(x, z, foot) {
-  const g = (DEM.n - 1) / (2 * DEM.half);
-  const fx = Math.min(DEM.n - 1.001, Math.max(0, (x + DEM.half) * g)), fz = Math.min(DEM.n - 1.001, Math.max(0, (z + DEM.half) * g));
-  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * DEM.n + i;
-  const h = (dem[k] * (1 - u) + dem[k + 1] * u) * (1 - v) + (dem[k + DEM.n] * (1 - u) + dem[k + DEM.n + 1] * u) * v;
-  let d = 0, amp = 70, f = 1 / 600;
-  for (let o = 0; o < 4; o++) {
+  let h = sample(dem, DEM, x, z);
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  if (near && e < NEAR.half) h += (sample(near, NEAR, x, z) - h) * sstep(NEAR.half, NEAR.half - 2500, e);
+  let d = 0, amp = e < NEAR.half ? 60 : 70, f = 1 / 500;
+  for (let o = 0; o < 5; o++) {
     const fade = sstep(2.5 * foot, 5 * foot, 1 / f);
     if (fade <= 0) break;
     const r = 1 - Math.abs(gnoise(x * f + o * 17.3, z * f - o * 9.1));
@@ -98,7 +104,7 @@ function bakeShade(H, X) {
     }
   }
   const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const SNOW_L = [205, 214, 236], SNOW_D = [46, 58, 98], ROCK_L = [96, 86, 80], ROCK_D = [24, 22, 30], VALLEY = [10, 10, 14];   // dry brown rock
+  const SNOW_L = [236, 242, 255], SNOW_D = [28, 46, 96], ROCK_L = [92, 90, 98], ROCK_D = [12, 15, 30], VALLEY = [8, 10, 20];   // photo of 15 Dec: white ridges, deep blue shade
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const k = j * n + i, i0 = Math.max(i - 1, 0), i1 = Math.min(i + 1, HN), j0 = Math.max(j - 1, 0), j1 = Math.min(j + 1, HN);
@@ -106,15 +112,19 @@ function bakeShade(H, X) {
       const gz = (H[j1 * n + i] - H[j0 * n + i]) / (X[j1] - X[j0]);
       const il = 1 / Math.hypot(gx, 1, gz), nx = -gx * il, ny = il, nz = -gz * il;
       const h = H[k];
-      let L = Math.max(0, nx * LIT.x + ny * LIT.y + nz * LIT.z) * 1.6 * (1 - 0.85 * shadow[k]);
+      let L = Math.max(0, nx * LIT.x + ny * LIT.y + nz * LIT.z) * 1.35 * (1 - 0.9 * shadow[k]);
       L = Math.min(1, L);
-      L = L + (Math.round(L * 4) / 4 - L) * 0.45;            // a painter's few values, not a smooth ramp
+      L = Math.pow(L, 1.7);                                   // crisp: bright faces pop, shade falls away            // a painter's few values, not a smooth ramp
+      const i2 = Math.max(i - 2, 0), i3 = Math.min(i + 2, HN), j2 = Math.max(j - 2, 0), j3 = Math.min(j + 2, HN);
+      const cav = h - (H[j * n + i2] + H[j * n + i3] + H[j2 * n + i] + H[j3 * n + i]) / 4;   // <0 in gullies, >0 on spurs
+      L *= Math.max(0.25, Math.min(1.25, 1 + cav / 45));      // dark gullies, bright spurs: the crisp look of the photo
       const steep = 1 - ny;
       const grain = vnoise(i * 0.21, j * 0.21) - 0.5;
-      const snow = sstep(3000 - ALT, 3450 - ALT, h + grain * 300) * (1 - sstep(0.32, 0.55, steep + grain * 0.1));
+      const streak = vnoise(i * 0.9, j * 0.12) - 0.5;          // gullies: snow streaks down the steep faces
+      const snow = sstep(2050 - ALT, 2400 - ALT, h + grain * 250) * (1 - sstep(0.34, 0.6, steep + grain * 0.12 + streak * 0.4));
       let c = lerp3(lerp3(ROCK_D, ROCK_L, L), lerp3(SNOW_D, SNOW_L, L), snow);
-      const low = sstep(BASE, BASE + 900, h);
-      c = lerp3(VALLEY, c, 0.25 + 0.75 * low);
+      const low = sstep(BASE, BASE + 500, h);
+      c = lerp3(VALLEY, c, 0.35 + 0.65 * low);
       out[k * 4] = c[0]; out[k * 4 + 1] = c[1]; out[k * 4 + 2] = c[2]; out[k * 4 + 3] = 255;
     }
   }
@@ -133,8 +143,7 @@ function paint(H, X) {
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   g.drawImage(small, 0, 0, TEX, TEX);
-  // Brush strokes: short dabs along the contours (rock) or down the fall line (snow gullies), coloured from the
-  // painted base under them, so the surface reads as laid-in paint rather than a photo.
+  // Faint brush dabs along contours (rock) or down the fall line (snow), coloured from the base under them.
   let s = 777;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   g.lineCap = 'round';
@@ -149,7 +158,7 @@ function paint(H, X) {
     const len = 5 + rnd() * 14, w = 1.2 + rnd() * 3;
     const jit = (rnd() - 0.5) * 26;
     const r = base[k * 4] + jit, gg = base[k * 4 + 1] + jit, b = base[k * 4 + 2] + jit * 1.2;
-    g.strokeStyle = `rgba(${r | 0},${gg | 0},${b | 0},${0.35 + rnd() * 0.3})`;
+    g.strokeStyle = `rgba(${r | 0},${gg | 0},${b | 0},${0.18 + rnd() * 0.2})`;
     g.lineWidth = w;
     g.beginPath();
     g.moveTo(x - Math.cos(ang) * len * 0.5, y - Math.sin(ang) * len * 0.5);
@@ -175,19 +184,19 @@ void main() {
 }`;
 const FS = /* glsl */ `
 uniform sampler2D uMap;
-uniform vec3 uMoon, uHaze, uGlow;
+uniform vec3 uMoon, uHaze, uGlow, uTint;
 uniform float uExp;
 varying vec2 vU;
 varying float vD, vH;
 varying vec3 vDir;
 void main() {
-  vec3 c = texture2D(uMap, vU).rgb * uExp;
+  vec3 c = texture2D(uMap, vU).rgb * uExp * uTint;
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
   vec3 haze = uHaze * (1.0 + 1.5 * low * low) + uGlow * pow(toMoon, 4.0) * low;
-  float f = 1.0 - exp(-vD / 32000.0);
-  f = max(f, (1.0 - smoothstep(${(BASE).toFixed(1)}, ${(BASE + 600).toFixed(1)}, vH)) * 0.45 * smoothstep(1500.0, 9000.0, vD));   // valley mist
+  float f = 1.0 - exp(-vD / 50000.0);
+  f = max(f, (1.0 - smoothstep(${(BASE).toFixed(1)}, ${(BASE + 600).toFixed(1)}, vH)) * 0.18 * smoothstep(4000.0, 15000.0, vD));   // valley mist
   gl_FragColor = vec4(mix(c, haze, clamp(f, 0.0, 1.0)), 1.0);
 }`;
 
@@ -198,8 +207,10 @@ export function create(ctx) {
   ctx.scene.add(root);
   ctx.terrainRoot = root;   // dawn.js: the far runway lives here
   ctx.terrainHeight = (x, z) => (dem ? height(x, z, 200) : BASE);
-  const p = fetch(new URL('../../assets/terrain/hindukush.bin', import.meta.url)).then((r) => r.arrayBuffer()).then((buf) => {
-    dem = new Int16Array(buf);
+  const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
+  const p = Promise.all([bin('hindukush'), bin('hindukush-near')]).then(([a, b]) => {
+    dem = new Int16Array(a);
+    near = new Int16Array(b);
     build(ctx, root);
   });
   (ctx.loading ||= []).push(p);
@@ -245,7 +256,7 @@ function build(ctx, root) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.42 },
+      uMap: { value: tex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.52 }, uTint: { value: new THREE.Color(1, 1, 1) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,
@@ -257,4 +268,39 @@ function build(ctx, root) {
   root.add(mesh);
   ctx.benchTargets.terrain = { object: root, label: 'Mountains hidden' };
   (ctx.tint ||= {}).terrain = mat;   // dawn.js: time of day
+  const v = villages(H, X);
+  root.add(v);
+  ctx.tint.villages = v.material;   // dawn.js fades them out
+}
+
+// Village lights: little orange clusters strung along the valley floors (as in the owner's pod photo), 1 draw.
+// Drawn just before the terrain (renderOrder -101) and lifted a little, so ridges in front hide them.
+function villages(H, X) {
+  const n = HN + 1, pts = [], col = [];
+  let s = 4711;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const lo = (i, j, r) => { let m = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) m = Math.min(m, H[(j + b) * n + i + a]); return m; };
+  for (let j = 6; j < HN - 6; j++) {
+    for (let i = 6; i < HN - 6; i++) {
+      const x = X[i], z = X[j], h = H[j * n + i];
+      if (Math.max(Math.abs(x), Math.abs(z)) > 45000 || h > 2300 - ALT) continue;
+      if (h - lo(i, j, 5) > 30 || rnd() > 0.05) continue;        // valley floor only, a few spots
+      const big = rnd() < 0.2, m = big ? 8 + rnd() * 20 : 1 + rnd() * 5, r = big ? 450 : 160;
+      for (let q = 0; q < m; q++) {
+        const px = x + (rnd() - 0.5) * r, pz = z + (rnd() - 0.5) * r;
+        pts.push(px, height(px, pz, 200) + 25, pz);
+        const k = 1.6 + rnd() * 2.4;
+        col.push(k, k * (0.42 + rnd() * 0.2), k * 0.1);
+      }
+      if (pts.length > 6000) break;
+    }
+    if (pts.length > 6000) break;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const p = new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, transparent: true }));
+  p.frustumCulled = false;
+  p.renderOrder = -101;
+  return p;
 }
