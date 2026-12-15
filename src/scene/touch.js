@@ -31,6 +31,8 @@ export function create(ctx) {
     'border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);', track);
   const hintR = el('div', ui + 'right:max(20px,env(safe-area-inset-right));bottom:24px;color:rgba(233,238,248,.5);' +
     'font:11px system-ui,sans-serif;letter-spacing:.18em;', layer);
+  hintL.className = 'hint';   // gone after the first touch; review stills (?shot) skip them
+  hintR.className = 'hint';
   hintR.textContent = matchMedia('(pointer: fine)').matches ? 'NOZZLE: DRAG ↑↓ OR Q / E' : 'NOZZLE: DRAG ↑↓';
 
   // Boom panel, top centre: status lamp, position in the contact limits, fuel passed.

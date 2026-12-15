@@ -25,7 +25,7 @@ export function create(ctx) {
   geo.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: sprite() }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0.5, 0.55, 0.62) }, uAlpha: { value: 0.07 } },
+    uniforms: { map: { value: sprite() }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0.62, 0.68, 0.78) }, uAlpha: { value: 0.15 } },
     vertexShader: `attribute float aAge; attribute float aSeed; uniform float uScale; varying float vA;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);

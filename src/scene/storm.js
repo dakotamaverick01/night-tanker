@@ -57,7 +57,7 @@ varying float vZ; varying vec3 vN, vV;
 void main() {
   float edge = pow(abs(dot(vN, vV)), 1.6);              // bright down the middle of the cone, soft at its sides
   float along = smoothstep(0.0, 0.08, 1.0 - vZ) * pow(vZ, 0.6);   // vZ: 1 at the lamp, 0 at the far end
-  gl_FragColor = vec4(vec3(0.75, 0.8, 0.9) * edge * along * 0.07 * uK, 1.0);
+  gl_FragColor = vec4(vec3(0.75, 0.8, 0.9) * edge * along * 0.16 * uK, 1.0);
 }`;
 
 export function create(ctx) {
@@ -124,7 +124,7 @@ export function create(ctx) {
         float lit = 0.5 + 0.5 * d.y;                                   // a little brighter overhead
         vec3 col = mix(vec3(0.004, 0.006, 0.014), vec3(0.022, 0.03, 0.058), c * c * lit);
         float near = pow(max(dot(d, uBolt), 0.0), 3.0);                 // the strike lights its side of the cloud most
-        col += vec3(0.45, 0.55, 0.85) * uFlash * (0.03 + 1.0 * near * near) * (0.3 + c * c * 1.5);
+        col += vec3(0.45, 0.55, 0.85) * uFlash * (0.01 + 1.4 * pow(near, 8.0)) * (0.3 + c * c * 1.5);   // one-sided: the far side stays dark
         float a = uK * max(smoothstep(0.25, 0.55, c + 0.35 * (1.0 - abs(d.y))), smoothstep(0.0, -0.3, d.y));
         gl_FragColor = vec4(col, a);
       }` }));
@@ -145,7 +145,7 @@ export function create(ctx) {
       pos.push(a[0] - ww, a[1], 0, a[0] + ww, a[1], 0, b[0] + ww, b[1], 0, a[0] - ww, a[1], 0, b[0] + ww, b[1], 0, b[0] - ww, b[1], 0);
     }
     bolt.geometry.dispose(); bolt.geometry = new THREE.BufferGeometry(); bolt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const side = Math.random() < 0.5 ? -1 : 1;                    // aft and to one side, low: in the pod's view
+    const side = forceFlash ? 1 : Math.random() < 0.5 ? -1 : 1;   // review: frame 3 has it on the left                    // aft and to one side, low: in the pod's view
     bolt.userData.dir = new THREE.Vector3(side * (0.25 + Math.random() * 0.3), -0.2 - Math.random() * 0.1, 1).normalize();
   };
 
@@ -172,7 +172,7 @@ export function create(ctx) {
       if (forceFlash) { if (!bolt.userData.dir) makeBolt(); flash = 1; }
       flash *= k;
       bolt.visible = flash > 0.3;
-      if (bolt.visible) { bolt.position.copy(ctx.camera.position).addScaledVector(bolt.userData.dir, 300); bolt.scale.setScalar(0.16); bolt.lookAt(ctx.camera.getWorldPosition(tmp2)); boltMat.opacity = flash; }
+      if (bolt.visible) { bolt.position.copy(ctx.camera.position).addScaledVector(bolt.userData.dir, 300); bolt.scale.setScalar(0.11); bolt.lookAt(ctx.camera.getWorldPosition(tmp2)); boltMat.opacity = flash; }
       wall.visible = on; wall.position.copy(ctx.camera.position);
       wallU.uT.value = t; wallU.uK.value = k; wallU.uFlash.value = flash; if (bolt.userData.dir) wallU.uBolt.value.copy(bolt.userData.dir);
       rainU.uT.value = t; rainU.uK.value = k; rainU.uFlash.value = flash;
@@ -180,15 +180,15 @@ export function create(ctx) {
       // The moon key light becomes the floodlight; the sky light carries the lightning.
       if (T.moonLight && base) {
         T.moonLight.color.copy(base.col).lerp(white, k);
-        T.moonLight.intensity = base.I + (2.6 - base.I) * k;
+        T.moonLight.intensity = base.I + (1.7 - base.I) * k;
         tmp.copy(T.moonLight.target.position).addScaledVector(lampDir, 80);
         if (k > 0.5) T.moonLight.position.copy(tmp);
       }
-      if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 6 * flash;
+      if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 1.5 * flash;
       if (base) ctx.scene.background.copy(base.bg).multiplyScalar(1 - 0.7 * k).addScalar(0.03 * flash);
       if (T.stars) T.stars.uniforms.uFade.value = 1 - k;
       if (T.moon) T.moon.visible = k < 0.5;
-      if (base?.wisp) ['uDark', 'uLit', 'uSilver'].forEach((n, i) => T.wisps.uniforms[n].value.copy(base.wisp[i]).multiplyScalar(1 - 0.8 * k + 3 * flash));
+      if (base?.wisp) ['uDark', 'uLit', 'uSilver'].forEach((n, i) => T.wisps.uniforms[n].value.copy(base.wisp[i]).multiplyScalar(1 - 0.8 * k + 0.5 * flash));
       if (ctx.weather && base) ctx.weather.cloud = base.cloud + (0.95 - base.cloud) * k;
       if (!on) base = null;
     },

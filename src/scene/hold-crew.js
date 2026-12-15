@@ -55,10 +55,10 @@ export function addHoldCrew(ctx, root, Y0, pallet) {
     light: spot,
     update(dt, t) {
       const cam = ctx.camera;
-      eye.copy(cam.position).add(new THREE.Vector3(-0.55, 0.42, -0.75).applyQuaternion(cam.quaternion));   // held out low in the left hand (seen from the eye: lower left)
+      eye.copy(cam.position).add(new THREE.Vector3(-0.85, 0.3, -2.6).applyQuaternion(cam.quaternion));   // a crewman up the aisle, in the dark, lighting the cargo (frame 6)
       dir.copy(LIT).sub(eye).normalize();   // resting on the sleeper (camera and hold share the tanker's frame)
       spot.position.copy(eye); aim.position.copy(eye).addScaledVector(dir, 6);
-      shaft(eye, dir, cam.position, Math.min(eye.distanceTo(LIT), 7), 0.035, 0.9);
+      shaft(eye, dir, cam.position, Math.min(eye.distanceTo(LIT), 7), 0.05, 0.9);
       motesU.uT.value = t; motesU.uEye.value.copy(eye); motesU.uDir.value.copy(dir);
     },
   };

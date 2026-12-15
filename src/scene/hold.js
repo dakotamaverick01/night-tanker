@@ -81,9 +81,9 @@ export function holdLit(mat, cool = 0.35, red = 1) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec3 hp = (uHoldInv * vec4(vHold, 1.0)).xyz;
         float up = clamp((hp.y - ${Y0.toFixed(2)}) / 3.0, 0.0, 1.0);
-        float aft = exp(-max(${Z1.toFixed(1)} - hp.z, 0.0) / 2.2) + 0.25 * exp(-max(${Z1.toFixed(1)} - hp.z, 0.0) / 7.0);
+        float aft = exp(-max(${Z1.toFixed(1)} - hp.z, 0.0) / 2.2) + 0.08 * exp(-max(${Z1.toFixed(1)} - hp.z, 0.0) / 7.0);
         float low = 1.0 - 0.5 * up;
-        totalEmissiveRadiance += diffuseColor.rgb * (vec3(0.30, 0.42, 0.58) * ${cool.toFixed(2)} * (0.3 + 1.3 * up * up)
+        totalEmissiveRadiance += diffuseColor.rgb * (vec3(0.30, 0.42, 0.58) * ${cool.toFixed(2)} * (0.4 + 1.8 * up * up)
           + vec3(1.6, 0.12, 0.06) * ${red.toFixed(2)} * aft * low);`);
   };
   return mat;

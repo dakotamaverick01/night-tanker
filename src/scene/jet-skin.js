@@ -161,7 +161,7 @@ export function skinJet(mesh, name, opts = {}) {
 export function create(ctx) {
   if (new URLSearchParams(location.search).get('skin') === '0') return {};
   const scan = () => ctx.scene.traverse((o) => {
-    if (o.isMesh && MARKS[o.name]) skinJet(o, o.name, { damage: o.name === 'a10' });
+    if (o.isMesh && MARKS[o.name]) skinJet(o, o.name, { damage: o.name === 'a10', glow: o.name === 'f15e' ? 1.4 : 0.4 });   // the Strike Eagle's green formation strips read (frame 2)
   });
   let seen = -1;
   const watch = () => {   // jets may arrive later (the story can load more): re-scan when the loading list grows
