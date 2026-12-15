@@ -59,7 +59,7 @@ const releaseLook = (e) => { if (e.pointerId === lookId) lookId = null; };
 dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
-ctx.camera.fov = 50; // vertical; about 90° across on a phone held sideways
+ctx.camera.fov = Number(q.get('fov')) || 50; // vertical; about 90° across on a phone held sideways
 ctx.camera.updateProjectionMatrix();
 
 const SCENE_MODULES = [

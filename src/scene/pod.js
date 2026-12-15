@@ -7,8 +7,18 @@
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
 
-const D = 0.72;                         // window plane distance from the eye, metres
-const OPEN = { x: 0.5, top: 0.22, bot: -0.26 };   // window opening, in the eye's frame
+// Window framing. Default = Stage 1 stand-in. ?win=a|b|c = review-only framing options (mock-up, 15 Dec).
+const WINS = {
+  def: { D: 0.72, x: 0.5, top: 0.22, bot: -0.26 },
+  a: { D: 0.5, x: 0.42, top: 0.2, bot: -0.13 },
+  b: { D: 0.42, x: 0.5, top: 0.24, bot: -0.12 },
+  c: { D: 0.36, x: 0.46, top: 0.2, bot: -0.1 },
+};
+const WIN = new URLSearchParams(location.search).get('win');
+const W0 = WINS[WIN] || WINS.def;
+const MOCK = W0 !== WINS.def;   // mock-up: pull panel, controls and chin rest into view
+const D = W0.D;                         // window plane distance from the eye, metres
+const OPEN = { x: W0.x, top: W0.top, bot: W0.bot };   // window opening, in the eye's frame
 
 function noiseTex(size, base, vary, seed) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -84,7 +94,8 @@ export function create(ctx) {
   glass.position.set(0, (OPEN.top + OPEN.bot) / 2, -D - R * 0.8); root.add(glass);
 
   // Instrument panel under the window, tilted up towards the eye; overhead switch panel; side walls.
-  const ip = box(1.5, 0.32, 0.05, panel, 0, OPEN.bot - 0.2, -D + 0.12, 6); ip.rotation.x = -0.75;
+  const ip = MOCK ? box(1.3, 0.3, 0.05, panel, 0, OPEN.bot - 0.12, -D + 0.1, 6) : box(1.5, 0.32, 0.05, panel, 0, OPEN.bot - 0.2, -D + 0.12, 6);
+  ip.rotation.x = MOCK ? -0.9 : -0.75;
   const oh = box(1.4, 0.05, 0.5, wall, 0, 0.42, -0.45); oh.rotation.x = 0.25;
   for (let i = 0; i < 14; i++) box(0.02, 0.03, 0.05, panel, -0.5 + i * 0.075, 0.39, -0.62, 2);
   const lw = box(0.05, 1.2, 1.2, wall, -0.75, -0.1, -0.2); lw.rotation.y = 0.35;
@@ -95,11 +106,11 @@ export function create(ctx) {
   const stick = new THREE.Group();
   stick.add(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.22, 16, 8), wall));
   const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 8, 16), pad); grip.position.y = 0.14; stick.add(grip);
-  stick.position.set(0.52, -0.42, -0.42); root.add(stick);
-  const lever = stick.clone(); lever.position.set(-0.52, -0.42, -0.42); root.add(lever);
+  stick.position.set(0.52, -0.42, -0.42); if (MOCK) stick.position.set(0.4, OPEN.bot - 0.12, -D + 0.18); root.add(stick);
+  const lever = stick.clone(); lever.position.set(-stick.position.x, stick.position.y, stick.position.z); root.add(lever);
   // Chin rest: the padded cup the operator rests on, bottom centre.
   const chin = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.045, 24, 48, Math.PI), pad);
-  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.42, -0.3); root.add(chin);
+  chin.rotation.set(Math.PI / 2 + 0.3, 0, 0); chin.position.set(0, -0.42, -0.3); if (MOCK) chin.position.set(0, -0.2, -0.22); root.add(chin);
 
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
   const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
