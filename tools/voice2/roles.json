@@ -1,0 +1,14 @@
+[
+ {"id":"pilot","role":"Pilot","desc":"Aircraft commander. Calm, dry.","voice":"am_michael","ex":0.55,"cfg":0.5,
+  "lines":[["intercom","Boom, pilot. Customers on the left wing. Head on back."],["intercom","He's got nobody else up here tonight. Hold him, boom."]]},
+ {"id":"copilot","role":"Copilot","desc":"Right seat. Younger, a little keyed up.","voice":"am_liam","ex":0.7,"cfg":0.45,
+  "lines":[["intercom","Lights to dim."],["intercom","Ridge line ahead! Light to moderate chop."],["intercom","Flaps two-zero. Speed coming back."]]},
+ {"id":"boom","role":"Boom (you)","desc":"Short, precise, never rattled.","voice":"am_eric","ex":0.5,"cfg":0.5,
+  "lines":[["radio","Brass three-one, cleared to precontact."],["radio","Ten feet... five... hold there."],["radio","Contact."]]},
+ {"id":"warden","role":"Warden","desc":"AWACS controller, far away. Flat and fast.","voice":"af_nicole","ex":0.4,"cfg":0.6,
+  "lines":[["radio","Lantern five-one, Warden. Your receivers, Brass three-one, flight of two, two-seven-zero for thirty, climbing two-two thousand."]]},
+ {"id":"brass31","role":"Brass 31","desc":"Lead F-15E pilot. Relaxed, cheerful.","voice":"am_puck","ex":0.75,"cfg":0.4,
+  "lines":[["radio","Lantern five-one, Brass three-one, two-ship, level two-two thousand, on time. Looking for one-zero-point-zero each."],["boom","Three-one, contact. Taking gas!"]]},
+ {"id":"tusk45","role":"Tusk 45","desc":"Hurt A-10 pilot. Steady voice, strain underneath.","voice":"am_adam","ex":0.9,"cfg":0.3,
+  "lines":[["radio","Lantern, Tusk four-five. Visual. Streaming gas from the left wing... four hundred pounds."],["boom","Engines are fine. That's about all that is."],["radio","Tusk's off. Thanks, Lantern... that's a save."]]}
+]
