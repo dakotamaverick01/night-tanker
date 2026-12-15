@@ -56,7 +56,8 @@ Readout triangles count the scene twice (film look's glow pass); about 500k on t
 **Where detail goes (owner, 15 Dec):** from the pod you see only the front third or so of the receiver, so
 Meshy jets spend triangles on the nose, canopy, receptacle area and wing tops; the rear gets few. The tanker gets
 its detail on the belly, boom area and what the receiver view shows. The pod window framing (how much you see)
-gets settled with a mock-up still in Stage 2, before the pod is built for real.
+was settled 15 Dec: owner picked **option B** (`?win=b&fov=56`: eye about 0.42 m from the glass, window about
+0.92 m wide, camera 56° vertical; whole receiver in view, panel strip below). Build the real pod to that.
 Bold option, to try then: pr 2 for a sharper picture (there's room).
 
 ## Engine notes
