@@ -32,7 +32,7 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 | 1 | 0:00–0:55 | Customers | Tanker cockpit | None. Just look. | Medium |
 | 2 | 0:55–1:25 | Walk aft | Cargo hold, then boom pod | One tap: "Lower the boom". | Light |
 | 3 | 1:25–2:40 | First contact | Boom pod (you) | Full boom controls. Learn on the easy jet. | Medium |
-| 4 | 2:40–3:05 | The other side | Inside Brass 32, looking up | None. A watched moment. | Heavy |
+| 4 | 2:40–3:05 | The other side | Inside Brass 31, looking up | None. A replay of what you just did. | Heavy |
 | 5 | 3:05–4:40 | The leaker | Boom pod (you) | Full boom controls, in turbulence. Then just hold on. | Heavy (the stress test) |
 | 6 | 4:40–5:20 | Dawn | Boom pod, then outside | One action: slide the nozzle out. | Medium |
 
@@ -90,7 +90,7 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 - The hint shows once and fades: "Left thumb: steer. Right thumb: slide the nozzle in."
 - You steer the nozzle to the door on the jet's back (left side, by the wing root, so the jet sits a little right of the boom) and slide it in, while your voice counts it down. A clunk; the green CONTACT lamp; fuel numbers start running.
 - While fuel flows, the jet drifts gently. Hold it. If you slip out, the receiver drops back and you try again.
-- When the count reaches 10.0 the boom pulls out, Brass 31 slides to the right wing, and the view dissolves to Brass 32 coming in.
+- When the count reaches 10.0 the boom pulls out and Brass 31 drops back and breaks right. Brass 32 refuels off-screen while we cut away.
 
 > **Boom** (radio): Brass three-one, cleared to precontact.  
 > **Brass 31** (radio): Three-one, stabilised pre-contact.  
@@ -112,22 +112,25 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 
 *Note: Can't fail: after about 25 seconds without contact, the nozzle is gently pulled toward the door. Fuel time is squeezed: a fighter really takes about 1,000 pounds a minute, so 10,000 pounds is 10 minutes; here it's about 40 seconds.*
 
-## 4. The other side  (2:40–3:05, Inside Brass 32, looking up, Heavy)
-**You do:** None. A watched moment.
+## 4. The other side  (2:40–3:05, Inside Brass 31, looking up, Heavy)
+**You do:** None. A replay of what you just did.
 
 **We see:**
-- CUT into Brass 32, from behind the pilot's helmet (back of the head only). Canopy frame around the edges.
+- CUT into Brass 31, from behind the pilot's helmet (back of the head only). Canopy frame around the edges. This is a replay: the contact you just flew, seen from his seat, with your exact boom moves, wobbles and misses included.
 - Above, filling the sky: the tanker's belly, huge and close, lit by its belly floodlights. Two rows of director lights just ahead of the wings: U and D on the left, F and A on the right, two green bars lit. The boom reaches down over your left shoulder, little fins twitching, nozzle light on.
-- At the boom's top, a small red-lit window: that's you, a tiny dark shape. The nozzle slides in behind the canopy with a thump you feel.
+- At the boom's top, a small red-lit window: that's you, a tiny dark shape. Your nozzle hunts toward him the way you steered it, then slides in behind the canopy with a thump you feel. If you missed a few times, he sees every miss.
 - Hold on the belly a beat, fuel flowing. Then a radio crackle cuts in, and we cut back to the pod.
 
-> **Boom** (radio): Brass three-two, cleared contact.  
+> **Boom** (radio): Cleared contact.  
 > **Boom** (radio): Contact.  
+> **Brass 31** (intercom): (to his back-seater, on the jet's own intercom) Nice boom tonight.  
 > **Warden** (radio): Lantern five-one, Warden. Priority traffic.  
 
 *Note: The director lights are two rows of lights under the tanker, just ahead of the wings. They tell the receiver pilot up, down, forward or back without a word; two green bars mean "you're in position". On a quiet radio night they do most of the talking.*
 
 *Note: In 2009 the tanker's outside lights weren't night-vision friendly, so fighter pilots flipped their goggles up to refuel: the view here is naked-eye, not green.*
+
+*Note: Replay (the owner chose this, 15 Dec): the boom's angles and the nozzle are recorded every frame during beat 3 (a few numbers a frame, tiny), then played back here from the fighter's camera. If beat 3 ran long, the replay shows only the last 25 seconds up to contact. The "Nice boom" line plays only if your contact was fairly clean; otherwise "Took us a couple of tries."*
 
 *Note: This shot shows the tanker belly up close: the second-most expensive frame after beat 5.*
 
@@ -196,7 +199,6 @@ The whole experience, about 5 and a half minutes, beat by beat: what you see, wh
 *Note: "Thanks, that's a save" was what fighter pilots said to tankers in Vietnam, hundreds of times. The F-111 in the real story dropped off near its base and landed with barely enough fuel.*
 
 ## Questions for the owner
-- Beat 4: do you want it to replay your own contact from the fighter's side, instead of a scripted one? (decision card in the thread)
 - Names: are Lantern, Warden, Brass and Tusk right? Any you'd rather change?
 - Is a scripted breakaway in beat 5 good drama, or would you rather it only happens if you drift out? (After the latches lock it can't happen anyway.)
 - Lines: anything too much, too Hollywood, or missing?
