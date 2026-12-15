@@ -1,6 +1,6 @@
 // Fuel leak (NEON-001): a fine pale mist streaming aft from the hole in the A-10's left wing.
 // 2,000 particles in one THREE.Points draw, soft round sprite made in code, lit by nothing (a pale moonlit tint).
-// Emitted at ctx.receiver.leakPoint (receiver-a10.js) in world space, so the trail stays behind as the jet moves.
+// Emitted at ctx.receiver.leakPoint (receiver.js) in world space, so the trail stays behind as the jet moves.
 // Air goes past the jets towards +Z: particles stream back and slightly down, spread, grow and fade.
 import * as THREE from 'three';
 

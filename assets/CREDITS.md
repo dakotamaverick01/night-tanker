@@ -5,3 +5,4 @@ Only CC0, public domain (US government works) or CC-BY with credit. No game or f
 
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
+| `jets/kc135.glb`, `jets/f15e.glb`, `jets/a10.glb` | Made for this project in Meshy (image-to-3D from the project's own Meshy stills), trimmed by `tools/jets.mjs` | the project owner's Meshy account | Meshy paid-plan output, owned by the project |

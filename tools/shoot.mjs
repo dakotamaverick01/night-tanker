@@ -36,7 +36,7 @@ page.on('pageerror', (e) => { errors++; console.log('PAGE ERROR', e.message); })
 page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && console.log('CONSOLE', m.text()));
 for (const [i, q] of (queries.length ? queries : ['']).entries()) {
   await page.goto(`http://localhost:${port}/${q ? '?' + q.replace(/^\?/, '') : ''}`);
-  await page.waitForSelector('#go');
+  await page.waitForSelector('#go:not([disabled])', { timeout: 60000 });
   await page.click('#go');
   await page.waitForTimeout(Number(process.env.WAIT || 2500));
   const file = `${out}-${i + 1}.jpg`;

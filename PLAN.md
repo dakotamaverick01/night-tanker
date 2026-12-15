@@ -5,8 +5,9 @@
   receiver 9.3 ms of 26; budgets locked below. Lesson kept: the story must teach what to aim at (beat 3).
 - **Already done for Stage 2:** script and shot list (`reference/script/SHOT-LIST.md`, ~5 min 30 s), research
   dossier (`reference/`), sound candidates and voice test 1 (owner picking), Meshy stills of all three jets (approved).
-- **Stage 2: build it** (plan approved by the owner 15 Dec). Running now: first Meshy 3D jet,
-  pod window mock-up still. Next: finish step 1 below.
+- **Stage 2: build it** (plan approved by the owner 15 Dec). **Step 1 done 15 Dec** (Claude): the three Meshy
+  jets replace the stand-ins (pod view 75 draws, ~286k triangles readout, was ~497k); pod window B is the default.
+  Owner low on Neon usage: Claude builds step 2 itself where it can. Next: step 2 mock-up stills.
 - Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.
 - Decided: pod window **option B** (`?win=b&fov=56`: eye ~0.42 m from the glass, window ~0.92 m wide, camera 56°
   vertical; whole receiver in view, panel strip below). The real pod is built to that.
@@ -89,7 +90,9 @@ canopy, receptacle and wing tops; the rear gets few. The tanker spends them on b
 ## Engine notes
 - From RAF Lancaster: renderer, film look (`post.js` → `film.js`), speed test (`?bench`), auto 30 lock,
   one-tap report, test hub, `check.mjs`, `serve.mjs`, `shoot.mjs`, night sky, camera shake. Director: step 3.
-- Boom: `boom.js` (steering, telescope, contact, limits), `touch.js` (left steer pad, right nozzle drag),
+- Jets: `tools/jets.mjs` turns the Meshy files into `assets/jets/*.glb` (turned, sized, placed, rear simplified,
+  ~0.6–0.8 MB); `jet-load.js` loads them, "Tap to begin" waits. `?jet=f15e` swaps the receiver (default A-10).
+- - Boom: `boom.js` (steering, telescope, contact, limits), `touch.js` (left steer pad, right nozzle drag),
   `starter.js` (drifting stand-in jet). `?steer=direct` = option B; `?invert=1` flips up/down.
 - Speed test parts: any module adds `ctx.benchTargets.<key> = { object, label }` to be switched off in `?bench`.
 
