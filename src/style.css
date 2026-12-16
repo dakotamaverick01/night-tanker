@@ -47,3 +47,19 @@ body.shot #perf, body.shot #report, body.shot .hint { display: none; }
 /* Game screen (Stage A finish, owner's pick "A · Clean glass"): the speed readout and the report button are for
    phone tests only; main.js adds html.test for ?bench, ?test, ?debug or ?perf=1. */
 html:not(.test) #perf, html:not(.test) #report { display: none; }
+/* Ship polish (src/ui/ship.js): loading bar along the bottom letterbox bar, credits button and panel */
+#go::before { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--load, 0%);
+  background: linear-gradient(90deg, rgba(201,205,214,0), #c9cdd6); transition: width .3s ease-out; opacity: 0; }
+#go:disabled::before { opacity: .9; }
+#show-credits { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); top: 0; height: 12.5vh; min-height: 36px;
+  background: none; border: 0; color: #8d93a0; font: 10.5px system-ui, sans-serif; letter-spacing: .2em; cursor: pointer; }
+#credits { position: fixed; inset: 0; z-index: 20; background: rgba(2,3,6,.98); color: #c9cdd6; font-family: Georgia, serif;
+  display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+#credits .roll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 560px; padding: 5vh 24px 2vh; text-align: center; }
+#credits h2 { font-weight: normal; letter-spacing: .3em; font-size: 18px; margin: 0 0 3vh; color: #e6e8ee; }
+#credits h3 { font: 10.5px system-ui, sans-serif; letter-spacing: .2em; color: #8d93a0; margin: 4vh 0 1.5vh; }
+#credits p { font-size: 14px; line-height: 1.5; margin: 0 0 2vh; }
+#credits p b { font-weight: normal; letter-spacing: .12em; color: #e6e8ee; }
+#credits p.small { font: 12px/1.45 system-ui, sans-serif; color: #aab0bc; margin: 0 0 1vh; }
+#credits button { flex: none; height: 12.5vh; min-height: 44px; width: 100%; background: none; border: 0; color: #e6e8ee;
+  font: 13px system-ui, sans-serif; letter-spacing: .42em; padding-bottom: env(safe-area-inset-bottom); cursor: pointer; }

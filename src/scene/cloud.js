@@ -107,7 +107,7 @@ void main() {
   float a = t.r * vA;
   if (a < 0.003) discard;
   float lit = clamp(0.15 + 0.6 * t.g + 0.35 * vSide, 0.0, 1.0);
-  vec3 col = mix(uDark, uLit, lit) + uSilver * vFwd * (1.0 - t.r) * (0.4 + 0.6 * t.g);   // thin edges glow toward the moon
+  vec3 col = mix(uDark, uLit, lit) + uSilver * vFwd * smoothstep(0.0, 0.3, t.r) * (1.0 - t.r) * (0.4 + 0.6 * t.g);   // thin parts glow toward the moon (polish: no bright ring at the card edge)
   gl_FragColor = vec4(col * a, a);
 }`;
 
