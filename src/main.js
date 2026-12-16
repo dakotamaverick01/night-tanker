@@ -25,6 +25,7 @@ import * as cockpit from './scene/cockpit.js';
 import * as hold from './scene/hold.js';
 import * as tuskPilot from './scene/tusk-pilot.js';
 import * as touch from './scene/touch.js';
+import * as sound from './audio/sound.js';
 import * as director from './story/director.js';
 
 const LOOK_SPEED = 0.005;
@@ -126,6 +127,7 @@ const SCENE_MODULES = [
   ['storm', storm],            // Stage A: after dawn (borrows its lights): rain, floodlight beam, lightning
   ['boom', boom],
   ...(seat.touch || story ? [['touch', touch]] : []),   // story: built for the pod beats whatever the start seat
+  ['sound', sound],            // Stage C: sound bed (after touch: takes over ctx.boomSound)
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['cockpit', cockpit],        // cockpit view only
   ['hold', hold],              // hold view only
