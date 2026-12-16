@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Night Tanker">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/ui/icon-180.png">
+<link rel="icon" href="assets/ui/icon-192.png">
+<link rel="preload" href="assets/ui/title-moon.jpg" as="image">
 <title>Night Tanker</title>
 <link rel="stylesheet" href="src/style.css">
 <script>if (new URLSearchParams(location.search).get('turn') === '1') document.documentElement.classList.add('turn');</script>
@@ -29,6 +37,7 @@
   </div>
   <button id="go" type="button">TAP TO BEGIN</button>
 </div>
+<script type="module" src="src/ui/ship.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

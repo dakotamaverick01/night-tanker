@@ -112,7 +112,8 @@ void main() {
   vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e));
   c = pow(c, vec3(1.55)) * uExp * uTint * 1.0;   // Stage A: deep night valleys, silver snow (target frame 2)
   float lum = dot(c, vec3(0.3, 0.5, 0.2));          // dawn (target frame 4): blue shadow, gold on the lit snow
-  c = mix(c, mix(c * vec3(0.45, 0.6, 1.0), c * vec3(1.7, 1.15, 0.62), smoothstep(0.05, 0.45, lum)), uDawn);
+  c = mix(c, mix(c * vec3(0.5, 0.52, 0.72), c * vec3(1.5, 1.12, 0.78), smoothstep(0.08, 0.6, lum)), uDawn);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.3 * uDawn);   // polish: dawn ground less saturated (was a blue sea)
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
@@ -130,8 +131,8 @@ export function create(ctx) {
   ctx.terrainRoot = root;   // dawn.js: the far runway lives here
   ctx.terrainHeight = (x, z) => (dem ? height(x, z - travel, 200) : BASE);
   const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
-  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.jpg', import.meta.url).href);
-  const far = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/far-shade.jpg', import.meta.url).href);
+  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.webp', import.meta.url).href);
+  const far = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/far-shade.webp', import.meta.url).href);
   const p = Promise.all([bin('hindukush'), bin('hindukush-near'), img, far]).then(([a, b, t, f]) => {
     f.colorSpace = THREE.SRGBColorSpace;
     farTex = f;

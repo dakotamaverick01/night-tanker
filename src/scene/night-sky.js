@@ -117,8 +117,8 @@ export function create(ctx) {
     }
     v.multiplyScalar(R);
     pos.set([v.x, v.y, v.z], i * 3);
-    const bright = rand() < 0.03;
-    meta[i * 2] = bright ? 4 + rand() * 2.5 : 1.3 + rand() * rand() * 2.4;
+    const bright = rand() < 0.012;   // polish: fewer, smaller bright stars (they bloomed into orange blobs)
+    meta[i * 2] = bright ? 2.8 + rand() * 1.4 : 1.3 + rand() * rand() * 2.4;
     meta[i * 2 + 1] = bright || rand() < 0.3 ? rand() * 6 : -1;
   }
   const sGeo = new THREE.BufferGeometry();
