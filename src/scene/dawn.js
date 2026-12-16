@@ -73,8 +73,8 @@ export function create(ctx) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     runway = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    runway.frustumCulled = false; runway.renderOrder = -101;   // before the mountains: ridges in front hide it
+      transparent: true, depthWrite: false, fog: false }));   // Mac run: additive, its ~200 lights piled into one glaring blob dead ahead of the cockpit
+    runway.frustumCulled = false; runway.renderOrder = -101; runway.visible = false;   // only on the way home at dawn (update)   // before the mountains: ridges in front hide it
     ctx.terrainRoot.add(runway);
   }
 
@@ -106,7 +106,7 @@ export function create(ctx) {
     skyMat.uniforms.uK.value = k; dome.visible = k > 0.002;
     const fu = ctx.post?.uniforms;   // Stage A: dawn grade: deeper blacks and more contrast against the bright sky
     if (fu && ctx.post.spec) { fu.uLift.value = L(ctx.post.spec.lift, -0.035, k); fu.uContrast.value = L(ctx.post.spec.contrast, 1.32, k); }
-    if (T.stars) T.stars.uniforms.uFade.value = 1 - k * 0.97;
+    (ctx.starFade ||= {}).dawn = 1 - k * 0.97;   // night-sky.js multiplies this with the storm's
     if (T.moon) T.moon.visible = k < 0.8;
     if (tu) { tu.uExp.value = L(N.exp, D.exp, k); if (T.villages) T.villages.opacity = 1 - 0.85 * k; blendColor(tu.uTint.value, N.tint, D.tint, k); blendColor(tu.uHaze.value, N.haze, D.haze, k); blendColor(tu.uGlow.value, N.glow, D.glow, k);
       tu.uMoon.value.copy(N.moon).lerp(SUN, k).normalize(); if (tu.uDawn) tu.uDawn.value = k; }
@@ -127,6 +127,7 @@ export function create(ctx) {
       ctx.camera.getWorldPosition(dome.position);
       if (!captured) { if (!ctx.loaded || ctx.view === 'hold') return; capture(); }
       const tod = ctx.story?.dawn ?? ctx.tod;   // the story drives it once it exists; ?tod for review
+      if (runway) runway.visible = (tod ?? 0) > 0.6;
       SUN.copy(ctx.sunDir || SUN0).normalize();   // Stage A: a shot may place the sun (main.js seat.sun)
       if (!SUN.equals(sunWas) || gen !== ctx.lookGen) { sunWas.copy(SUN); gen = ctx.lookGen; last = -1; }
       if (tod !== last && ctx.view !== 'hold') { last = tod; apply(tod); }

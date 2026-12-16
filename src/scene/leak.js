@@ -25,7 +25,7 @@ export function create(ctx) {
   geo.setAttribute('aAge', new THREE.BufferAttribute(age, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: sprite() }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0.62, 0.68, 0.78) }, uAlpha: { value: 0.15 } },
+    uniforms: { map: { value: sprite() }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0.62, 0.68, 0.78) }, uAlpha: { value: 0.15 }, uDay: { value: 0 } },
     vertexShader: `#define STREAM ${STREAM.toFixed(2)}
       attribute float aAge; attribute float aSeed; uniform float uScale; varying float vA, vJ;
       void main() {
@@ -38,9 +38,9 @@ export function create(ctx) {
         vJ = jet ? 1.0 : 0.0;
         if (jet) vA = (1.0 - aAge) * smoothstep(0.0, 0.02, aAge) * 5.0;
       }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uColor; uniform float uAlpha; varying float vA, vJ;
-      void main() { float m = texture2D(map, gl_PointCoord).r;
-        gl_FragColor = vec4(mix(uColor, vec3(1.25, 1.3, 1.4), vJ), min(1.0, m * vA * uAlpha) * (1.0 + vJ * m)); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uColor; uniform float uAlpha, uDay; varying float vA, vJ;
+      void main() { float m = texture2D(map, gl_PointCoord).r;   // Mac run: by day the silver rope glowed like a lit box; it's just fuel in daylight
+        gl_FragColor = vec4(mix(uColor, vec3(1.25, 1.3, 1.4) * (1.0 - 0.45 * uDay), vJ), min(1.0, m * vA * uAlpha * (1.0 - 0.5 * uDay)) * (1.0 + vJ * m * (1.0 - uDay))); }`,
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const points = new THREE.Points(geo, mat);
@@ -54,6 +54,7 @@ export function create(ctx) {
   let next = 0, owed = 0, first = true, offFor = 0;
   return {
     update(dt) {
+      mat.uniforms.uDay.value = THREE.MathUtils.smoothstep(ctx.story?.dawn ?? ctx.tod ?? 0, 0.3, 0.8);
       const src = ctx.receiver?.leakPoint;
       const on = !!src && (ctx.receiver.name === undefined || ctx.receiver.name === 'a10') && ctx.jets?.a10?.visible !== false;
       offFor = on ? 0 : offFor + dt;

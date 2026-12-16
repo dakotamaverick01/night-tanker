@@ -2,7 +2,8 @@
 // reference still (project files meshy-stills/interiors/cockpit-ref.jpg). Dark: red flood, Pacer CRAG displays,
 // edge-lit overhead. Tanker's frame, cockpit view only. Cost: 9 draws, ~12k tris, 1 live light (the flood).
 import * as THREE from 'three';
-import { bake, Box, canvasTex, viewGate } from './util.js';
+import { bake, Box, canvasTex, viewGate, worldMap, skinTex } from './util.js';
+import { quiltTex } from './pod-tex.js';
 import { addAftCabin } from './cockpit-aft.js';
 import { loadPerson } from './people.js';
 
@@ -126,8 +127,8 @@ function mcpTex() {
 export function create(ctx) {
   const root = new THREE.Group();
   ctx.plane.add(root);
-  const shell = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85, metalness: 0.12 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.8, metalness: 0.1 });   // Stage A: a touch lighter so the flood models the pilots' backs
+  const shell = worldMap(new THREE.MeshStandardMaterial({ color: 0x202226, map: skinTex(), roughness: 0.85, metalness: 0.12 }), 0.9);
+  const dark = worldMap(new THREE.MeshStandardMaterial({ color: 0x2c2a26, map: quiltTex(), roughness: 0.8, metalness: 0.1 }), 3.5);   // Stage A: a touch lighter so the flood models the pilots' backs
   // Fake cool moonlight rim on faces angled toward the windscreen (no new live light).
   const moonRim = new THREE.MeshStandardMaterial({ color: 0x2c3c50, emissive: 0x1c2c42, emissiveIntensity: 0.72, roughness: 0.55, metalness: 0.2 });
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); root.add(m); return m; };

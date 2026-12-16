@@ -111,7 +111,7 @@ export function create(ctx) {
 
   // ---- Per-beat timing for the report: run seconds, worst frame, frames over 40 ms, script ms ----
   const beatStats = [];
-  let T = 0, beatNow = 0, fadeTask = null;
+  let T = 0, beatNow = 0, fadeTask = null, rxMove = 0;
 
   const R = ctx.receiver, B = ctx.boom;
   ctx.flight = { bank: 0, pitch: 0, climb: 0 };
@@ -147,18 +147,22 @@ export function create(ctx) {
     title(secs) { logo.style.opacity = '1'; logoUntil = T + secs; return secs; },
     caption(text, secs) { caption.textContent = text; caption.style.opacity = '1'; captionUntil = T + secs; },
     // Move the receiver's story offset (ctx.receiver.script) to [x, y, z] over secs.
+    // Receiver moves: a newer move or placeRx cancels any older one still running (owner's play-test: the cockpit
+    // approach kept running into the hold and yanked the F-15E off our wing).
+    placeRx(p) { rxMove++; R.script.set(...p); },
     moveRx(to, secs) {
-      const a = R.script.clone();
-      story.tween(secs, (k) => R.script.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k, a.z + (to[2] - a.z) * k));
+      const a = R.script.clone(), id = ++rxMove;
+      story.tween(secs, (k) => id === rxMove && R.script.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k, a.z + (to[2] - a.z) * k));
       return secs;
     },
     // Stage B fix (owner: the F-15E zipped in from the bottom): fly the receiver along a smooth curve through
     // waypoints (offsets, as moveRx), easing in and out, banking into the sideways part of the move like a pilot.
     flyRx(points, secs) {
       const V = ctx.THREE.Vector3, pts = [R.script.clone(), ...points.map((p) => new V(...p))];
-      const curve = new ctx.THREE.CatmullRomCurve3(pts, false, 'centripetal'), prev = R.script.clone();
+      const curve = new ctx.THREE.CatmullRomCurve3(pts, false, 'centripetal'), prev = R.script.clone(), id = ++rxMove;
       let bank = 0;
       story.tween(secs, (k) => {
+        if (id !== rxMove) return;
         curve.getPoint(k, R.script);
         const vx = (R.script.x - prev.x) / Math.max(1e-3, ctx.dt || 1 / 30);
         bank += (Math.max(-0.45, Math.min(0.45, -0.035 * vx)) - bank) * Math.min(1, (ctx.dt || 0.03) * 2.5);
@@ -167,9 +171,9 @@ export function create(ctx) {
       return secs;
     },
     // Camera moves (plane frame): from/to = { x, y, z, yaw, pitch }; the player's drag-to-look rides on top.
-    camMove(from, to, secs) {
+    camMove(from, to, secs, ease = false) {
       const c = ctx.cam = { ...from };   // a later cut or move replaces ctx.cam: this tween then just runs out
-      story.tween(secs, (k) => { for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) c[key] = from[key] + (to[key] - from[key]) * k; });
+      story.tween(secs, (k) => { if (ease) k = k * k * (3 - 2 * k); for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) c[key] = from[key] + (to[key] - from[key]) * k; });
       return secs;
     },
     bump(strength = 0.6) { ctx.motion.lastBump = { strength, near: strength }; ctx.motion.bumpId++; },
@@ -207,7 +211,7 @@ export function create(ctx) {
         b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:24px;border:1px solid #e9e2d0;background:none;color:#e9e2d0;font:16px system-ui;';
         row.appendChild(b); return b; };
       if (ctx.testMode) { const copy = btn('Copy results', () => { document.getElementById('report')?.click(); copy.textContent = 'Copied'; }); }
-      btn('Fly it again', () => { location.search = ctx.testMode ? '?story&perf=1' : '?story'; });
+      btn('Fly it again', () => { location.search = '?story'; });
       box.appendChild(row);
     },
   };

@@ -55,13 +55,17 @@ const MW_VS = /* glsl */ `
 varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const MW_FS = /* glsl */ `
-uniform sampler2D uTex; uniform float uFade, uGain;
+uniform sampler2D uTex; uniform float uFade, uGain; uniform vec3 uMoon;
 varying vec3 vD;
 void main() {
   vec3 d = normalize(vD);
   vec2 uv = vec2(atan(d.x, d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
   float hz = smoothstep(-0.04, 0.2, d.y);
-  gl_FragColor = vec4(texture2D(uTex, uv).rgb * uGain * uFade * hz, 1.0);
+  // Mac run: the sky over the cockpit horizon was pure black. Moonlit air: a faint navy band low down, a little
+  // brighter on the moon's side, fading to black overhead.
+  float up = max(d.y, 0.0), mo = pow(max(dot(normalize(d.xz), normalize(uMoon.xz)), 0.0), 2.0);
+  vec3 glow = vec3(0.008, 0.013, 0.03) * (exp(-up * 7.0) + 0.25 * exp(-up * 2.0)) * (1.0 + 1.2 * mo) * smoothstep(-0.12, 0.0, d.y);
+  gl_FragColor = vec4((texture2D(uTex, uv).rgb * uGain * hz + glow) * uFade, 1.0);
 }`;
 const PLAIN_VS = /* glsl */ `
 varying vec2 vU;
@@ -140,7 +144,7 @@ export function create(ctx) {
   const loader = new THREE.TextureLoader();
   const moonU = { uTex: { value: null }, uLoaded: { value: 0 }, uHalo: { value: 1 } };
   loader.load('assets/sky/moon.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; moonU.uTex.value = t; moonU.uLoaded.value = 1; });
-  const mwU = { uTex: { value: null }, uFade: sMat.uniforms.uFade, uGain: { value: 0 } };
+  const mwU = { uTex: { value: null }, uFade: sMat.uniforms.uFade, uGain: { value: 0 }, uMoon: { value: moonDir } };
   loader.load('assets/sky/milkyway.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mwU.uTex.value = t; mwU.uGain.value = 0.1; });
   const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: mwU, vertexShader: MW_VS, fragmentShader: MW_FS, side: THREE.BackSide,
@@ -173,6 +177,7 @@ export function create(ctx) {
   return {
     update(dt, t) {
       const c = ctx.camera.position;
+      const F = ctx.starFade || {}; sMat.uniforms.uFade.value = (F.dawn ?? 1) * (F.storm ?? 1); stars.visible = sMat.uniforms.uFade.value > 0.01;
       stars.position.copy(c); mw.position.copy(c); mw.visible = mwU.uFade.value > 0.01 && !ctx.skyStrip;   // a painted sky (backdrop.js) replaces it
       moon.position.copy(c).addScaledVector(moonDir, R * 0.95);
       moon.quaternion.copy(ctx.camera.quaternion); moonU.uHalo.value = ctx.moonHalo ?? 1; moon.scale.setScalar(R * 0.24 * (ctx.moonScale || 1));

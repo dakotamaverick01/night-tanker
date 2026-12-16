@@ -13,11 +13,11 @@ export function villages(H, X, HN, ALT, height) {
       const x = X[i], z = X[j], h = H[j * n + i];
       if (Math.max(Math.abs(x), Math.abs(z)) > 45000 || h > 2300 - ALT) continue;
       if (h - lo(i, j, 5) > 30 || rnd() > 0.035) continue;        // valley floor only, a few spots
-      const big = rnd() < 0.2, m = big ? 8 + rnd() * 20 : 1 + rnd() * 5, r = big ? 450 : 160;
+      const big = rnd() < 0.2, m = big ? 6 + rnd() * 10 : 1 + rnd() * 5, r = big ? 600 : 160;   // Mac run: big towns spread out, so they read as lights not one blob
       for (let q = 0; q < m; q++) {
         const px = x + (rnd() - 0.5) * r, pz = z + (rnd() - 0.5) * r;
         pts.push(px, height(px, pz, 200) + 25, pz);
-        const k = 1.6 + rnd() * 2.4;
+        const k = 0.4 + rnd() * 0.45;   // owner play-tests: 1.6-4.0 and then 0.7-1.6 still bloomed a town into one glaring blob
         col.push(k, k * (0.42 + rnd() * 0.2), k * 0.1);
       }
       if (pts.length > 6000) break;

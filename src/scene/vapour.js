@@ -5,7 +5,7 @@
 // the story's dawn), never at night. Cost: 1 draw, 0 lights, 192 triangles, a few µs of script.
 import * as THREE from 'three';
 
-const M = 48, STEP = 0.07, AIR = 26;   // points per trail, seconds between points, airflow aft (m/s)
+const M = 30, STEP = 0.03, AIR = 26;   // Mac run: 87 m steady trails read as two laser lines; now ~23 m, faint, broken into wisps
 
 export function create(ctx) {
   const n = 2 * M * 2;   // two trails, M points, two sides
@@ -21,7 +21,7 @@ export function create(ctx) {
   geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   geo.setAttribute('aU', new THREE.BufferAttribute(u, 1));
   geo.setIndex(idx);
-  const U = { uK: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.86, 0.72) } };
+  const U = { uK: { value: 0 }, uT: { value: 0 }, uCol: { value: new THREE.Color(1.0, 0.86, 0.72) } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `attribute vec3 aNext; attribute float aSide, aU; varying float vU, vS;
       void main() {
@@ -33,10 +33,14 @@ export function create(ctx) {
         vU = aU; vS = aSide;
         gl_Position = projectionMatrix * a;
       }`,
-    fragmentShader: `uniform float uK; uniform vec3 uCol; varying float vU, vS;
+    fragmentShader: `uniform float uK, uT; uniform vec3 uCol; varying float vU, vS;
+      float h(float x) { return fract(sin(x * 91.7) * 4375.5); }
+      float n(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.0), f * f * (3.0 - 2.0 * f)); }
       void main() {
+        float parcel = uT - vU * ${(M * STEP).toFixed(2)};       // the air it was shed into: puffs stay with the air
+        float puff = smoothstep(0.45, 0.85, n(parcel * 9.0) * 0.7 + n(parcel * 23.0 + vS * 0.6) * 0.3);
         float core = 1.0 - vS * vS;                              // soft across the ribbon
-        float a = core * smoothstep(0.0, 0.04, vU) * pow(1.0 - vU, 1.6) * uK * 0.4;
+        float a = core * puff * smoothstep(0.0, 0.04, vU) * pow(1.0 - vU, 2.0) * uK * 0.22;
         gl_FragColor = vec4(uCol, a);
       }` });
   const mesh = new THREE.Mesh(geo, mat);
@@ -53,7 +57,7 @@ export function create(ctx) {
       const on = k > 0.01 && (ctx.story?.storm ?? 0) < 0.1 && R?.group?.visible && R.tips && ctx.view !== 'hold' && ctx.view !== 'cockpit' && ctx.view !== 'pod';   // story-run fix: not in the storm or the pod (from there the trails read as two white lines)
       mesh.visible = !!on;
       if (!on) { primed = false; return; }
-      U.uK.value = k;
+      U.uK.value = k; U.uT.value += dt;
       R.group.updateWorldMatrix(true, false);
       acc += dt;
       const shift = acc >= STEP;

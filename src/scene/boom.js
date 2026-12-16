@@ -84,6 +84,10 @@ export function create(ctx) {
 
   return {
     update(dt) {
+      // Mac run: in the storm before the floodlight the boom vanished (the key light is the flood there). The boom's
+      // own nozzle and marker lights and the pod's glow keep its shape readable; lightning lights it too.
+      const dk = (ctx.storm || 0) * (1 - (ctx.story?.flood ?? 1)) + 0.4 * (ctx.tint?.terrain?.uniforms.uFlash.value || 0);
+      outerM.emissive.setRGB(0.047 + 0.1 * dk, 0.059 + 0.12 * dk, 0.078 + 0.16 * dk); innerM.emissive.setRGB(0.063 + 0.12 * dk, 0.078 + 0.14 * dk, 0.1 + 0.18 * dk);
       const inp = ctx.boomInput || { x: 0, y: 0, ext: B.extWant, active: false };
       B.msgT = Math.max(0, B.msgT - dt);
       if (B.replay) { const f = B.replay; B.elev = f.elev; B.azim = f.azim; B.ext = f.ext; vE = f.vE; vA = f.vA; pose(f.contact); return; }
@@ -152,6 +156,7 @@ export function create(ctx) {
           const inEnv = B.elev >= ENV.elevMin && B.elev <= ENV.elevMax && Math.abs(B.azim) <= ENV.azim;
           if (d < CATCH && inEnv && B.ext > extOld - 1e-4 && B.canContact) {
             B.state = 'contact'; B.contacts++; latchExt = B.ext; say('CONTACT'); ctx.boomSound?.('contact'); B.on?.('contact');
+            if (ctx.motion) { ctx.motion.lastBump = { strength: 0.3, near: 0.3 }; ctx.motion.bumpId++; }   // the latch: a small jolt through the pod
           }
         }
       }

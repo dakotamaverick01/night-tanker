@@ -8,7 +8,7 @@ const BACK_DOWN = [0, -10, 26], PEEL = [-90, -70, 160];
 export function* coldOpen(S, ctx) {
   S.setBeat(0);
   const R = ctx.receiver, st = ctx.story;
-  R.setJet('a10'); R.script.set(0, -60, 120); ctx.boom.stow();
+  R.setJet('a10'); S.placeRx([0, -60, 120]); ctx.boom.stow();
   st.storm = 1; st.flood = 0.25; ctx.turb = 1.4;
   S.cut('limp');
   const a = { x: -11, y: 3.2, z: 10, yaw: -0.86, pitch: -0.2 };   // the whole jet in frame, tail included
@@ -28,7 +28,7 @@ export function* coldOpen(S, ctx) {
   yield S.title(3);
   yield 0.8;
   S.card('TWO HOURS EARLIER', 2.2);
-  yield 2.9;
+  yield 3.8;                       // the card's 1.5 s fade-out ends on clean black before the moon fades up
   S.cut('moon');                   // the tanker crossing the moon
   const m = { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082 };
   S.camMove(m, { ...m, yaw: Math.PI / 2 + 0.005, pitch: 0.084 }, 7.5);
@@ -46,8 +46,9 @@ export function* dawnEnd(S, ctx) {
   S.dawnTo(1, 30);
   S.turb(0.8, 8);
   const s0 = st.storm;
-  S.tween(8, (k) => { st.storm = s0 * (1 - k); });   // climbing out of the storm into clear air
-  yield 3;
+  const f0 = st.flood ?? 1;
+  S.tween(3, (k) => { st.storm = s0 * (1 - k); st.flood = f0 * (1 - k); });   // out of the storm into clear air; flood off in daylight (Mac run: its beam hung under him as a glowing box)
+  yield 3.2;
   // The two jets locked together at sunrise (target frame 4), then back to the pod to let him go.
   yield S.fade(1, 0.5);
   S.cut('sunrise');
@@ -72,13 +73,16 @@ export function* dawnEnd(S, ctx) {
   yield S.fade(1, 0.6);
   ctx.cam = null;
   S.cut('sunrise');
-  const a = { x: 80, y: 0, z: 30, yaw: Math.PI / 2 - 0.12, pitch: -0.1 };   // wide enough for both jets
-  S.camMove(a, { x: 110, y: 10, z: 40, yaw: Math.PI / 2 - 0.1, pitch: -0.12 }, 18);
+  // Mac run: he sat at the left edge and left bottom-left. Now the camera is aimed at him (tanker at the left,
+  // A-10 just right of centre at 16:9 and 2.16:1) and pans to follow the peel-off.
+  const a = { x: 120, y: 4, z: 34, yaw: 1.62, pitch: -0.17 };
+  S.camMove(a, { x: 128, y: 6, z: 36, yaw: 1.63, pitch: -0.17 }, 7);
   S.fade(0, 0.8);
   yield 0.6;
-  S.tween(3, (k) => { R.roll = Math.sin(k * Math.PI * 4) * 0.35 * (1 - k); });
+  S.tween(3.4, (k) => { R.roll = Math.sin(k * Math.PI * 4) * 0.5 * (1 - 0.6 * k); });   // a pronounced wing rock
   yield S.say('6f');
   yield S.say('6d');
+  S.camMove({ ...ctx.cam }, { x: 135, y: 8, z: 40, yaw: 2.0, pitch: -0.28 }, 12, true);   // follow him down and away
   S.flyRx([[-14, -16, 40], [-45, -40, 95], PEEL], 12);   // a gentle left turn down and away, banked
   yield 2;
   yield S.say('6e');

@@ -152,7 +152,7 @@ export function create(ctx) {
   const PROPS = { // name: [[x, y, z, yaw, size (longest side, m)], ...]
     old_military_crate: [[-0.62, T0, -11.25, 0.1, 0.85], [-0.6, T1, -7.2, -0.05, 0.85]],
     ammo_box: [[-0.75, T0, -10.35, 1.5, 0.32], [-0.48, T0, -10.25, 1.7, 0.32], [-0.62, T0 + 0.17, -10.3, 1.55, 0.32], [-0.2, Y0, -9.3, 0.3, 0.32]],
-    metal_jerrycan_green: [[-0.22, Y0, -11.95, 1.4, 0.48], [-0.05, Y0, -12.25, 1.9, 0.48]],
+    metal_jerrycan_green: [[-0.62, Y0, -12.1, 1.55, 0.48], [-0.95, Y0, -12.15, 1.6, 0.48]],   // tucked against the pallet, out of the aisle
     metal_toolbox: [[0.86, Y0, -10.9, -1.4, 0.55]],
     medical_box: [[1.5, CY + 0.15, -9.6, Math.PI / 2, 0.4]],
     industrial_pipe_lamp: [[0.55, CY + R - 0.55, -7.0, 0, 0.45]],
