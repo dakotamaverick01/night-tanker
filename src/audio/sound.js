@@ -86,7 +86,7 @@ export function create(ctx) {
     const s = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = thunderBuf; s.playbackRate.value = 0.8 + Math.random() * 0.3;
     lp.type = 'lowpass'; lp.frequency.value = 260 + Math.random() * 200;
-    g.gain.value = 0.9 * k;
+    g.gain.value = 0.7 * k;
     s.connect(lp).connect(g).connect(fx); s.start(ac.currentTime + 0.4 + Math.random() * 1.8);   // light first, sound after
     s.onended = () => g.disconnect();
   }
