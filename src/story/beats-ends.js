@@ -81,22 +81,20 @@ export function* dawnEnd(S, ctx) {
   yield 0.4;
   S.tween(0.9, (k) => { T.hand = 1 - k; });
   yield 0.6;
-  // Back in the pod: he rocks his wings and peels off, small and safe.
+  // Stage B fix (from the pod the stowing boom hid him): from ahead of the tanker into the sunrise, he rocks his
+  // wings and peels off down and away while the camera slowly pulls back; the sun swells to fill the frame, then black.
+  yield S.fade(1, 0.6);
   ctx.cam = null;
-  S.cut('pod');
+  S.cut('sunrise');
+  const a = { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165 };
+  S.camMove(a, { x: 95, y: 14, z: 30, yaw: Math.PI / 2 - 0.2, pitch: -0.15 }, 16);
+  S.fade(0, 0.8);
+  T.look = 0;
   S.tween(3, (k) => { R.roll = Math.sin(k * Math.PI * 4) * 0.35 * (1 - k); });
   yield S.say('6d');
   yield 1;
-  S.moveRx(PEEL, 12);
-  S.tween(4, (k) => { R.roll = -0.5 * Math.sin(k * Math.PI * 0.5); });
-  T.look = 0;
-  yield 3;
-  // The slow pull-back from ahead of the tanker into the sunrise, the sun swelling to fill the frame, then black.
-  yield S.fade(1, 0.8);
-  S.cut('sunrise');
-  const a = { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165 };
-  S.camMove(a, { x: 95, y: 14, z: 30, yaw: Math.PI / 2 - 0.2, pitch: -0.15 }, 12);
-  S.fade(0, 1.2);
+  S.flyRx([[-14, -16, 40], [-45, -40, 95], PEEL], 12);   // a gentle left turn down and away, banked
+  yield 2;
   yield S.say('6e');
   yield 3;
   yield S.fade(1, 2.6, '#ffd9a6');   // the sun fills the frame

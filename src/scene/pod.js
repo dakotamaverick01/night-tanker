@@ -78,7 +78,7 @@ export function create(ctx) {
   // Glass: faint smudges catching the red light. Transparent, so it costs a full-window blend (on purpose).
   const smudge = noiseTex(512, 40, 80, 23);
   const glass = add(new THREE.PlaneGeometry(OPEN.x * 2, oh),
-    new THREE.MeshStandardMaterial({ color: 0x8fa0b8, alphaMap: smudge, transparent: true, opacity: 0.16, roughness: 0.2, metalness: 0.4, depthWrite: false }));
+    new THREE.MeshStandardMaterial({ color: 0x8fa0b8, alphaMap: smudge, transparent: true, opacity: 0.16, roughness: 0.6, metalness: 0.1, depthWrite: false }));   // Stage B fix: was 0.2/0.4, a red highlight blob over the boom
   glass.position.set(0, my, -D - R * 0.8);
 
   // The boom operator's panel under the window, tilted up towards the eye: printed face (dials, labels), live

@@ -25,7 +25,7 @@ export function create(ctx) {
   const mat = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1, depthTest: false, depthWrite: false, ...o });
 
   // Body: torso (flight suit + harness), with the head (helmet, visor, mask, hose) on its own pivot so it can turn.
-  const suit = [0.09, 0.1, 0.08], harness = [0.04, 0.04, 0.035], helmet = [0.2, 0.21, 0.2], visor = [0.02, 0.025, 0.035], maskC = [0.09, 0.1, 0.09];
+  const suit = [0.035, 0.04, 0.035], harness = [0.02, 0.02, 0.018], helmet = [0.07, 0.075, 0.07], visor = [0.02, 0.025, 0.035], maskC = [0.09, 0.1, 0.09];
   const torso = mergeGeometries([
     painted(new THREE.CapsuleGeometry(0.2, 0.12, 4, 10).scale(1.25, 1, 0.75).translate(0, -0.42, 0.05), suit),
     painted(new THREE.BoxGeometry(0.46, 0.05, 0.3).translate(0, -0.26, 0.05), harness),   // shoulder straps
@@ -67,6 +67,7 @@ export function create(ctx) {
   glass.position.set(0, -0.12, 0.25); glass.renderOrder = 31;
   root.add(glass);
   root.position.set(...HEAD);
+  for (const o of [body, head, shoulder]) o.scale.setScalar(0.82);   // Stage B fix: read as a cartoon; smaller, a dark silhouette against the dawn
   root.visible = false;
   let parent = null;
 

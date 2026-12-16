@@ -3,16 +3,14 @@
 // waits for the line.
 // Can't be failed: no score, no timer; missed contacts get help after ~25 s; the drag can't fall out.
 // SETUP[n] puts the world where beat n starts, for ?story&beat=n.
-import { createReplay } from './replay.js';
 import { coldOpen, dawnEnd } from './beats-ends.js';
 
 // Where the receiver waits, as an offset from its contact spot (ctx.receiver.script, metres, world axes:
 // -X = the tanker's left, +Z = behind, -Y = below).
-const LEFT_WING = [-26, 8, -26], RIGHT_WING = [28, 8, -22], PRE = [0, -3.5, 13], FAR_AHEAD = [-520, -60, -1700];
-const BELOW = [10, -80, 70], BACK_DOWN = [0, -10, 26], PEEL = [-90, -70, 160];
+const LEFT_WING = [-26, 8, -26], PRE = [0, -3.5, 13], FAR_AHEAD = [-520, -60, -1700];
+const BELOW = [-70, -80, 140], BACK_DOWN = [0, -10, 26], PEEL = [-90, -70, 160];
 const HELP_AFTER = 25;   // seconds without contact before the nozzle is helped in
 const FUEL = 10000;      // beat 3's offload, in about 22 s (Stage B: was 40, for the 5-6 minute run)
-let replay = null;
 
 function* waitContact(S, ctx, helpAfter = HELP_AFTER) {   // until plugged in; help comes in gently after a while
   const B = ctx.boom, t0 = S.t;
@@ -49,8 +47,8 @@ export const BEATS = {
     S.setBeat(1);
     ctx.receiver.setJet('f15e'); ctx.receiver.script.set(...FAR_AHEAD);
     S.cut('cockpit');
-    const seat = { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 };   // windscreen fills the frame (build thread)
-    S.camMove(seat, { ...seat, z: -30.3, yaw: 0.1, pitch: -0.08 }, 42);   // slow push toward the windscreen
+    const seat = { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.055 };   // Stage B fix: level, sky over a far horizon (was -0.12: looked like diving)   // windscreen fills the frame (build thread)
+    S.camMove(seat, { ...seat, z: -30.3, yaw: 0.06, pitch: -0.045 }, 42);   // slow push toward the windscreen
     S.moveRx([-260, -30, -800], 44);   // Brass 31 far off to the left, climbing toward us
     yield 1;
     S.fade(0, 2.5);
@@ -88,19 +86,18 @@ export const BEATS = {
     yield S.say('2c');
   },
 
-  // 3. First contact (pod, ~75 s): learn on the easy jet. Recorded for beat 4.
+  // 3. First contact (pod, ~65 s): learn on the easy jet.
   *3(S, ctx) {
     S.setBeat(3);
     const B = ctx.boom;
     B.fuel = 0; B.fuelRate = FUEL / 22; B.canContact = false;
-    replay = createReplay(ctx);
-    S.spawn((function* () { for (;;) { replay.tick(ctx.dt || 1 / 30); yield null; } })());
-    yield S.say('3a');
-    S.moveRx(PRE, 7);   // slides across from the left wing to pre-contact
-    yield 5.5;
+    S.say('3a');
+    // Stage B fix (owner: he zipped in from the bottom): from the left wing he eases back and down along our left side,
+    // banks gently right across behind the tail, settles, then steps up to pre-contact.
+    S.flyRx([[-30, 0, 2], [-22, -6, 20], [-6, -5.5, 18], PRE], 12);
+    yield 12;
     yield S.say('3b');
     yield 0.6;
-    replay.start();
     const contacts0 = B.contacts, disc0 = B.disconnects, tCleared = S.t;
     yield S.say('3c');
     S.moveRx([0, 0, 0], 5);
@@ -122,43 +119,25 @@ export const BEATS = {
     ctx.story.passed.brass = B.fuel;
     yield S.say('3h');
     B.release();
-    replay.stop();
     ctx.story.clean = B.contacts - contacts0 === 1 && B.disconnects - disc0 <= 1 && S.t - tCleared < 60;
     B.canContact = false;
-    S.moveRx(BACK_DOWN, 4);
-    yield 1;
-    yield S.say('3i');
-    S.moveRx(RIGHT_WING, 6);
-    yield 2.5;
+    yield 0.8;
   },
 
-  // 4. The other side (inside Brass 31, ~25 s): the player's own contact, replayed.
+  // 4. Falling away (outside, ~11 s). Stage B fix (owner, twice: the replay from inside Brass 31 was a close-up of
+  // the boom and tail, cut off like being inside the jet): an outside shot from under our left wing, the F-15E
+  // dropping back and down off the boom (he moves to the right wing off-screen).
   *4(S, ctx) {
     S.setBeat(4);
-    const B = ctx.boom, R = ctx.receiver;
-    S.cut('receiver');
-    if (replay?.has) {
-      const w = replay.window(16, 7);
-      S.say('3c');
-      let tt = w.t0, saidContact = false;
-      yield () => {
-        tt += ctx.dt || 1 / 30;
-        replay.show(tt);
-        if (!saidContact && tt >= w.tc) { saidContact = true; S.say('3e'); }
-        return tt >= w.t1;
-      };
-      S.say(ctx.story.clean !== false && w.misses === 0 ? '4a' : '4b');
-    } else {
-      // No recording (jumped straight here): the boom flies itself in, live.
-      R.script.set(0, 0, 0); R.home.copy(R.home0); B.canContact = true; B.fuelRate = 250;
-      S.say('3c');
-      yield 2;
-      yield* waitContact(S, ctx, 0);
-      yield S.say('3e');
-      S.say('4a');
-    }
-    yield 2.5;   // Stage B: 4c cut (5a now opens with "Priority")
-    replay?.off();
+    S.cut('falloff');
+    const f = { x: -25, y: -6, z: -4, yaw: -2.356, pitch: -0.09 };
+    S.camMove(f, { ...f, yaw: -2.5, pitch: -0.13 }, 11);   // pans a little to follow him
+    S.flyRx([[0, -3, 7], [3, -11, 24], [9, -15, 38]], 11);   // back and down, clear of the boom (to the right wing off-screen)
+    yield 1.5;
+    yield S.say('3i');
+    yield S.say(ctx.story.clean !== false ? '4a' : '4b');
+    yield 4;
+    ctx.cam = null;
   },
 
   // 5. The leaker (pod, ~95 s): turbulence, scripted breakaway, toggles locked, drag him home.
@@ -178,7 +157,7 @@ export const BEATS = {
     S.tween(12, (k) => { st.storm = k; });   // Stage B: down into the storm
     S.flight({ bank: 0, climb: 0 }, 7);
     S.turb(1.6, 10);
-    S.moveRx(PRE, 14);   // the A-10 climbs out of the dark: only his nav lights and the lightning show him
+    S.flyRx([[-40, -45, 95], [-14, -14, 40], [0, -7, 22], PRE], 15);   // out of the dark from behind and below on the left, banking in; only his lights and the lightning show him
     S.dawnTo(0.75, 110);
     yield 4;
     yield S.say('5e');
@@ -203,7 +182,7 @@ export const BEATS = {
     B.breakaway();
     ctx.story.pdlFlash = true;
     S.flight({ climb: 7, pitch: 0.05 }, 3);
-    S.moveRx(BACK_DOWN, 3);
+    S.moveRx(BACK_DOWN, 3);   // a breakaway is fast: straight back and down
     yield 3.5;
     ctx.story.pdlFlash = false;
     S.flight({ climb: 0, pitch: 0 }, 5);

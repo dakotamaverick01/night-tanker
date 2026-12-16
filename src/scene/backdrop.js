@@ -41,9 +41,9 @@ export function create(ctx) {
     if (!maps[img]) { maps[img] = loader.load(new URL(`../../assets/sky/${img}.webp`, import.meta.url).href); maps[img].colorSpace = THREE.SRGBColorSpace; maps[img].anisotropy = 4; }
     return maps[img];
   };
-  let shown = null, skyShown = null;
+  let shown = null, skyShown = null, gen = -1, t0 = 0;
   return {
-    update() {
+    update(dt, t) {
       const sk = ctx.skyStrip;
       sky.visible = !!sk && !!tex(sk?.img || 'sky-moon').image;
       if (ctx.tint?.stars) ctx.tint.stars.visible = !sk;   // the live star points step aside for the painting
@@ -56,6 +56,11 @@ export function create(ctx) {
       if (!card.visible) return;
       if (shown !== m) { card.geometry.dispose(); card.geometry = strip(m); mat.uniforms.uMap.value = maps['matte-' + m.img]; if (m.tint) mat.uniforms.uTint.value.setRGB(...m.tint); mat.uniforms.uK.value = m.k ?? 1; shown = m; }
       ctx.camera.getWorldPosition(card.position);   // at infinity: rides with the eye, keeps its compass angles
+      // Stage B fix (owner: the moon shot's mountains stood still, so the plane seemed to bob in place): the painted
+      // ridges slide aft past the jets. seat.matte.drift = degrees a second (the side the camera looks at flows
+      // aft), drift0 = where the slide starts; restarts on every cut to the seat.
+      if (ctx.lookGen !== gen) { gen = ctx.lookGen; t0 = t; }
+      card.rotation.y = THREE.MathUtils.degToRad((m.drift || 0) * (t - t0) + (m.drift0 || 0));
     },
   };
 }
