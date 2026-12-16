@@ -9,6 +9,13 @@
   `assets/ui/`, `tools/title.py`), clean pod screen A (status on the pod lamps; readout, Copy and slider only with
   `?bench`, `?test`, `?debug` or `?perf=1`), close-up jet detail (soot, oil, seam dirt, heat tint; 0 draws).
   Heaviest view pod+storm 76 draws, est. ~12.2 ms of the 18 ms aim. Handoff: project files `stageA/HANDOFF.md`.
+- **Stage B story and camera (AAA plan) built 16 Dec**, waiting on one phone story run: cold open (beat 0: Tusk 45's
+  mayday in black, `limp` shot of him alone in the storm, title smash, "Two hours earlier", moon shot), Tusk's arc in
+  voice (banter while you walk aft, fear and "talk me in" after the breakaway), the storm and the one-tap floodlight
+  reveal in beat 5, the dawn hand-raise (`wave` shot, `scene/tusk-pilot.js`), the ending (wing rock from the pod,
+  pull-back into the sunrise, gold, black, Warden's last line, title) and the end card (fuel passed, credits).
+  Letterbox bars on every cut scene. Trimmed to about 6 minutes: read-backs 1b, 1e, 4c, 5c, 5f, 5h, 5m, 5r cut, some
+  lines shortened, beat 3 offload 25 s. `?story&auto` (test) helps every contact at once for timing runs.
 - **Step 3 (the story) started 15 Dec alongside step 2** (owner's call): `?story` plays all six beats end to end
   (`src/story/`), stand-in Kokoro voices one file per line (`tools/voices.py`, swap when the owner picks).
 - Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.

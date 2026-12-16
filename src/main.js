@@ -23,6 +23,7 @@ import * as backdrop from './scene/backdrop.js';
 import * as storm from './scene/storm.js';
 import * as cockpit from './scene/cockpit.js';
 import * as hold from './scene/hold.js';
+import * as tuskPilot from './scene/tusk-pilot.js';
 import * as touch from './scene/touch.js';
 import * as director from './story/director.js';
 
@@ -36,9 +37,13 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  cockpit: { x: 0, y: -1.45, z: -30.0, yaw: 0, pitch: 0.03, fov: 60, matte: { img: 'cockpit', az: 0, hfov: 100, el0: -4, el1: 12, k: 0.9, tint: [0.8, 0.9, 1.1] }, moon: [0.1, 0.2, -1], moonSize: 1.5 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
-  hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48 },       // beat 2: walking aft through the cargo hold
-  outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
+  cockpit: { x: 0, y: -1.45, z: -30.0, yaw: 0, pitch: 0.03, fov: 60, bars: true, matte: { img: 'cockpit', az: 0, hfov: 100, el0: -4, el1: 12, k: 0.9, tint: [0.8, 0.9, 1.1] }, moon: [0.1, 0.2, -1], moonSize: 1.5 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
+  hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48, bars: true },       // beat 2: walking aft through the cargo hold
+  outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08, bars: true },   // review only since Stage B (the ending pulls back from the `sunrise` seat)
+  // Stage B: seats riding with the A-10 (`own`: this seat's own spot in the jet's frame, not its pilot's eye).
+  // `limp`: the cold open, Tusk alone in the storm (tanker hidden). `wave`: his canopy at dawn, the hand-raise.
+  limp: { x: -11, y: 3.2, z: 10, yaw: -0.78, pitch: -0.2, fov: 40, ride: 'receiver', own: true, noTanker: true, bars: true, bolt: [-0.4, -0.15, -1], flashK: 0.6 },
+  wave: { x: -4.6, y: 0.75, z: -3.9, yaw: -1.45, pitch: 0.06, fov: 28, ride: 'receiver', own: true, bars: true },
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
   sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.95, skyI: 0.5, cloud: 0, bars: true,
     matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1] } },
@@ -46,8 +51,8 @@ export const VIEWS = {
   // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
   // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
   // `reveal`: the A-10 in the storm, from just under the boom, the torn left wing out to the right.
-  side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
-  reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
+  side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, bars: true, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
+  reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, bars: true, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
   moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1] }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
 
@@ -91,7 +96,7 @@ ctx.camera.updateProjectionMatrix();
 ctx.setView = (name) => {
   if (!VIEWS[name]) return;
   seat = VIEWS[name]; ctx.view = name;
-  ({ yaw, pitch } = seat.ride && ctx.receiver?.seat ? ctx.receiver.seat : seat);
+  ({ yaw, pitch } = seat.ride && !seat.own && ctx.receiver?.seat ? ctx.receiver.seat : seat);
   ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
   ctx.touchOn = !!seat.touch;
   applySeatLook(seat);
@@ -121,6 +126,7 @@ const SCENE_MODULES = [
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
   ['cockpit', cockpit],        // cockpit view only
   ['hold', hold],              // hold view only
+  ['tusk-pilot', tuskPilot],   // Stage B: Tusk in his canopy (wave and sunrise shots only)
   ['shake', shake],
   ...(story ? [['director', director]] : []),   // director last: it reads everyone's state
 ];
@@ -135,11 +141,12 @@ function applySeatLook(s) {
   ctx.nightKey = s.nightKey || 1; ctx.flashK = s.flashK ?? 1; ctx.boltDir = s.bolt || null; ctx.lookGen = (ctx.lookGen || 0) + 1;
   ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null; ctx.keyI = s.keyI || null; ctx.skyI = s.skyI || null; ctx.keyDir = s.key ? new ctx.THREE.Vector3(...s.key).normalize() : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
   if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
+  for (const k of ['tanker', 'boom']) { const o = ctx.benchTargets[k]?.object; if (o) o.visible = !s.noTanker; }   // Stage B: the cold open
   if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }
 }
 applySeatLook(seat);
 const names = SCENE_MODULES.map(([n]) => n);
-if (seat.ride && ctx.receiver?.seat?.yaw !== undefined && camQ.length !== 5) ({ yaw, pitch } = ctx.receiver.seat);   // per-jet look
+if (seat.ride && !seat.own && ctx.receiver?.seat?.yaw !== undefined && camQ.length !== 5) ({ yaw, pitch } = ctx.receiver.seat);   // per-jet look
 
 const post = createPost(ctx);
 ctx.renderFrame = () => post.render();
@@ -180,11 +187,13 @@ function frame(now) {
   if (seat.ride && ctx.receiver) {
     const g = ctx.receiver.group;
     g.updateMatrixWorld();
-    const rs = ctx.receiver.seat || seat;   // each jet knows where its pilot's eye is
+    const c = seat.own && ctx.cam;   // Stage B: the director can move an `own` seat (slow push-ins)
+    const rs = c || (seat.own ? seat : ctx.receiver.seat || seat);   // each jet knows where its pilot's eye is
     ridePos.set(rs.x, rs.y, rs.z);
     ctx.plane.worldToLocal(g.localToWorld(ridePos));
     ctx.camera.position.copy(ridePos);
-    ctx.camera.rotation.set(pitch + g.rotation.x, yaw + g.rotation.y, g.rotation.z);
+    const p = c ? c.pitch + pitch - seat.pitch : pitch, y = c ? c.yaw + yaw - seat.yaw : yaw;
+    ctx.camera.rotation.set(p + g.rotation.x, y + g.rotation.y, g.rotation.z);
   } else if (ctx.cam) {   // the director is moving the camera (cockpit push, walk aft, outside shot)
     const c = ctx.cam;
     if (lookId === null) { yaw += (seat.yaw - yaw) * Math.min(1, dt * 1.5); pitch += (seat.pitch - pitch) * Math.min(1, dt * 1.5); }

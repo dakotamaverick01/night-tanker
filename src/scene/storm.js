@@ -155,9 +155,11 @@ export function create(ctx) {
   return {
     update(dt, t) {
       const k = fixed ?? ctx.story?.storm ?? 0;
+      const fl = fixed !== null ? 1 : ctx.story?.flood ?? 1;   // Stage B: the floodlight is its own switch (beat 5's tap)
       ctx.storm = k;
+      if (ctx.story?.strike) { ctx.story.strike = false; nextStrike = 0; }   // the story calls a strike (reveal, cold open)
       const on = k > 0.002;
-      rain.visible = on && ctx.view === 'pod'; beam.visible = ice.visible = on;
+      rain.visible = on && ctx.view === 'pod'; beam.visible = ice.visible = on && fl > 0.01;
       if (!on && !base) return;
       if (!base && T.moonLight) base = { col: T.moonLight.color.clone(), I: T.moonLight.intensity, skyI: T.skyLight?.intensity ?? 0, bg: ctx.scene.background.clone(), cloud: ctx.weather?.cloud ?? 0.3,
         wisp: T.wisps ? ['uDark', 'uLit', 'uSilver'].map((n) => T.wisps.uniforms[n].value.clone()) : null };
@@ -177,11 +179,11 @@ export function create(ctx) {
       if (ctx.terrainRoot) ctx.terrainRoot.visible = k < 0.97;   // round 3: deep in the storm the wall hides the ground: skip its 3 draws
       wallU.uT.value = t; wallU.uK.value = k; wallU.uFlash.value = flash * (0.5 + 0.5 * (ctx.flashK ?? 1)); if (bolt.userData.dir) wallU.uBolt.value.copy(bolt.userData.dir);
       rainU.uT.value = t; rainU.uK.value = k; rainU.uFlash.value = flash;
-      beamU.uK.value = k * (1 + flash * 0.5); iceU.uT.value = t; iceU.uK.value = k;
+      beamU.uK.value = k * fl * (1 + flash * 0.5); iceU.uT.value = t; iceU.uK.value = k * fl;
       // The moon key light becomes the floodlight; the sky light carries the lightning.
       if (T.moonLight && base) {
         T.moonLight.color.copy(base.col).lerp(white, k);
-        T.moonLight.intensity = base.I + (1.7 * (ctx.nightKey || 1) - base.I) * k;
+        T.moonLight.intensity = base.I + (1.7 * (ctx.nightKey || 1) * (0.1 + 0.9 * fl) - base.I) * k;
         tmp.copy(T.moonLight.target.position).addScaledVector(lampDir, 80);
         if (k > 0.5) T.moonLight.position.copy(tmp);
       }
