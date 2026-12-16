@@ -32,7 +32,7 @@ export const LINES = {
   '3f': ['brass', 'boom', 'Three-one, contact. Taking gas.'],
   '3g': ['pilot', 'intercom', 'Nice and easy, boom.'],
   '3h': ['boom', 'radio', 'Brass three-one, offload complete. Disconnect. Cleared to the right wing.'],
-  '3i': ['brass', 'boom', 'Three-one, thanks for the gas.'],
+  '3i': ['brass', 'radio', 'Three-one, thanks for the gas.'],
   '3x': ['boom', 'radio', 'Disconnect. Back to precontact.'],   // if you slip out (beats 3 and 5)
   // 4. The other side (the replay reuses 3c and 3e; Stage B cut 4c)
   '4a': ['brass', 'jet', 'Nice boom tonight.'],
