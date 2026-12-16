@@ -82,6 +82,7 @@ export function create(ctx) {
     }
     const tag = kind === 'radio' ? ' · RADIO' : kind === 'boom' ? ' · THROUGH THE BOOM' : kind === 'jet' ? ' · HIS INTERCOM' : '';
     sub.innerHTML = `<b style="font-size:11px;letter-spacing:.14em;color:#c8bd9c">${WHO[who].toUpperCase()}${tag}</b><br>${text}`;
+    sub.style.bottom = ctx.view === 'pod' ? '27vh' : 'calc(5vh + env(safe-area-inset-bottom))';   // pod: sit on the glass, clear of the lamp row
     sub.style.opacity = subsOn ? '1' : '0';
     subUntil = T + Math.max(dur, 1.6) + 0.3;
     return dur + 0.35;   // a breath after each line

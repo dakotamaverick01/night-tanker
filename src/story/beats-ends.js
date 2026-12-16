@@ -11,8 +11,8 @@ export function* coldOpen(S, ctx) {
   R.setJet('a10'); R.script.set(0, -60, 120); ctx.boom.stow();
   st.storm = 1; st.flood = 0.25; ctx.turb = 1.4;
   S.cut('limp');
-  const a = { x: -11, y: 3.2, z: 10, yaw: -0.78, pitch: -0.2 };
-  S.camMove(a, { x: -8.8, y: 2.5, z: 7.6, yaw: -0.8, pitch: -0.19 }, 22);   // slow push in on him
+  const a = { x: -11, y: 3.2, z: 10, yaw: -0.86, pitch: -0.2 };   // the whole jet in frame, tail included
+  S.camMove(a, { x: -9.6, y: 2.8, z: 8.6, yaw: -0.88, pitch: -0.19 }, 22);   // slow push in on him
   yield 1;
   yield S.say('0a');               // over black
   st.strike = true;                // the first flash shows him

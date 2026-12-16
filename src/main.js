@@ -42,7 +42,7 @@ export const VIEWS = {
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08, bars: true },   // review only since Stage B (the ending pulls back from the `sunrise` seat)
   // Stage B: seats riding with the A-10 (`own`: this seat's own spot in the jet's frame, not its pilot's eye).
   // `limp`: the cold open, Tusk alone in the storm (tanker hidden). `wave`: his canopy at dawn, the hand-raise.
-  limp: { x: -11, y: 3.2, z: 10, yaw: -0.78, pitch: -0.2, fov: 40, ride: 'receiver', own: true, noTanker: true, bars: true, bolt: [-0.4, -0.15, -1], flashK: 0.6 },
+  limp: { x: -11, y: 3.2, z: 10, yaw: -0.86, pitch: -0.2, fov: 40, ride: 'receiver', own: true, noTanker: true, bars: true, bolt: [-0.4, -0.15, -1], flashK: 0.6 },
   falloff: { x: -25, y: -6, z: -4, yaw: -2.356, pitch: -0.09, fov: 36, bars: true },   // beat 4: the F-15E dropping off the boom, from abeam our left wing
   wave: { x: -4.6, y: 0.75, z: -3.9, yaw: -1.45, pitch: 0.06, fov: 28, ride: 'receiver', own: true, bars: true },
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
