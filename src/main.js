@@ -58,7 +58,9 @@ export const VIEWS = {
 
 const q = new URLSearchParams(location.search);
 const ctx = createRenderer(document.getElementById('app'));
-const story = q.has('story');   // ?story: the whole run, beat by beat (story/director.js). ?story&beat=3 jumps.
+// The story plays by default (the plain link is the game); ?story&beat=3 jumps. Review and test links that pick a
+// seat or a test (?view=, ?cam=, ?bench, ?jet=, ?storm=, ?tod=, ?contact=, ?free) get the free scene instead.
+const story = q.has('story') || !['view', 'cam', 'bench', 'jet', 'storm', 'tod', 'contact', 'free'].some((k) => q.has(k));
 const viewName = VIEWS[q.get('view')] ? q.get('view') : 'pod';
 ctx.view = viewName;   // story: every module is built as if in the pod, then the director cuts with ctx.setView
 ctx.benchTargets = {};
