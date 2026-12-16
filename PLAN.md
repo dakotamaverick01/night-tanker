@@ -12,8 +12,9 @@
 - **Stage B story and camera (AAA plan) built 16 Dec**, waiting on one phone story run: cold open (beat 0: Tusk 45's
   mayday in black, `limp` shot of him alone in the storm, title smash, "Two hours earlier", moon shot), Tusk's arc in
   voice (banter while you walk aft, fear and "talk me in" after the breakaway), the storm and the one-tap floodlight
-  reveal in beat 5, the dawn hand-raise (`wave` shot, `scene/tusk-pilot.js`), the ending (wing rock from the pod,
-  pull-back into the sunrise, gold, black, Warden's last line, title) and the end card (fuel passed, credits).
+  reveal in beat 5, the ending (wing rock and peel-off in a wide sunrise shot, gold, black, Warden's last line,
+  title) and the end card. Owner's run fixes (16 Dec): ground moves in every shot, level cockpit, no hold ghost, small
+  stars, beat 4 = outside shot of the F-15E falling away (replay cut), receivers bank in on curves, wave close-up cut.
   Letterbox bars on every cut scene. Trimmed to about 6 minutes: read-backs 1b, 1e, 4c, 5c, 5f, 5h, 5m, 5r cut, some
   lines shortened, beat 3 offload 25 s. `?story&auto` (test) helps every contact at once for timing runs.
 - **Step 3 (the story) started 15 Dec alongside step 2** (owner's call): `?story` plays all six beats end to end

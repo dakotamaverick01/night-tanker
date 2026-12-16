@@ -37,23 +37,24 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  cockpit: { x: 0, y: -1.45, z: -30.0, yaw: 0, pitch: 0.03, fov: 60, bars: true, matte: { img: 'cockpit', az: 0, hfov: 100, el0: -4, el1: 12, k: 0.9, tint: [0.8, 0.9, 1.1] }, moon: [0.1, 0.2, -1], moonSize: 1.5 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
+  cockpit: { x: 0, y: -1.45, z: -30.0, yaw: 0, pitch: 0.03, fov: 60, bars: true, matte: { img: 'cockpit', az: 0, hfov: 100, el0: -5, el1: 2.5, k: 0.9, tint: [0.8, 0.9, 1.1] }, moon: [0.1, 0.2, -1], moonSize: 1.5 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
   hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48, bars: true },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08, bars: true },   // review only since Stage B (the ending pulls back from the `sunrise` seat)
   // Stage B: seats riding with the A-10 (`own`: this seat's own spot in the jet's frame, not its pilot's eye).
   // `limp`: the cold open, Tusk alone in the storm (tanker hidden). `wave`: his canopy at dawn, the hand-raise.
-  limp: { x: -11, y: 3.2, z: 10, yaw: -0.78, pitch: -0.2, fov: 40, ride: 'receiver', own: true, noTanker: true, bars: true, bolt: [-0.4, -0.15, -1], flashK: 0.6 },
+  limp: { x: -11, y: 3.2, z: 10, yaw: -0.86, pitch: -0.2, fov: 40, ride: 'receiver', own: true, noTanker: true, bars: true, bolt: [-0.4, -0.15, -1], flashK: 0.6 },
+  falloff: { x: -25, y: -6, z: -4, yaw: -2.356, pitch: -0.09, fov: 36, bars: true },   // beat 4: the F-15E dropping off the boom, from abeam our left wing
   wave: { x: -4.6, y: 0.75, z: -3.9, yaw: -1.45, pitch: 0.06, fov: 28, ride: 'receiver', own: true, bars: true },
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
   sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.95, skyI: 0.5, cloud: 0, bars: true,
-    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1] } },
+    matte: { img: 'sunrise', az: -77.4, hfov: 112, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1], drift: 0.4, drift0: -5 } },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
   // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
   // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
   // `reveal`: the A-10 in the storm, from just under the boom, the torn left wing out to the right.
   side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, bars: true, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
   reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, bars: true, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
-  moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1] }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
+  moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1], drift: 0.75, drift0: -3 }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
 
 const q = new URLSearchParams(location.search);

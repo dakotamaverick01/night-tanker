@@ -22,9 +22,9 @@ uniform float uTime, uPr, uFade;
 varying float vA;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  float tw = aM.y < 0.0 ? 1.0 : 0.7 + 0.3 * sin(uTime * (2.0 + fract(aM.y) * 3.0) + aM.y * 9.0);
+  float tw = aM.y < 0.0 ? 1.0 : 0.9 + 0.1 * sin(uTime * (0.8 + fract(aM.y) * 1.2) + aM.y * 9.0);   // owner: barely-there shimmer
   vA = uFade * tw * smoothstep(-0.06, 0.12, normalize(position).y);   // fade into the haze at the horizon; dawn fades all
-  gl_PointSize = aM.x * uPr;
+  gl_PointSize = max(1.0, aM.x * min(uPr, 2.0));   // owner: tiny sharp points, not blobs, at any pixel ratio
   gl_Position = projectionMatrix * mv;
 }`;
 const STAR_FS = /* glsl */ `
@@ -33,8 +33,8 @@ void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r = dot(d, d) * 4.0;
   if (r > 1.0) discard;
-  float a = vA * (exp(-r * 5.0) + 0.25 * (1.0 - r));
-  gl_FragColor = vec4(vec3(0.86, 0.9, 1.0) * a * 3.0, 1.0);
+  float a = vA * (exp(-r * 6.0) + 0.15 * (1.0 - r));
+  gl_FragColor = vec4(vec3(0.86, 0.9, 1.0) * a * 0.9, 1.0);   // below the bloom threshold: no halos (owner's run)
 }`;
 
 const MOON_FS = /* glsl */ `
@@ -105,20 +105,20 @@ export function create(ctx) {
   ctx.scene.add(root);
 
   // 1. Stars.
-  const N = 3200;
+  const N = 1500;   // Stage B fix: sparse (owner: absurd)
   const pos = new Float32Array(N * 3), meta = new Float32Array(N * 2);
   const band = new THREE.Vector3(0.1, 0.6, -0.8).normalize();   // Milky Way pole (= tools/sky.py)
   const v = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
-    const inBand = i < N * 0.45;
+    const inBand = i < N * 0.3;
     for (let k = 0; k < 20; k++) {
       v.set(rand() * 2 - 1, rand() * 1.05 - 0.05, rand() * 2 - 1).normalize();
       if (!inBand || Math.abs(v.dot(band)) < 0.16) break;
     }
     v.multiplyScalar(R);
     pos.set([v.x, v.y, v.z], i * 3);
-    const bright = rand() < 0.012;   // polish: fewer, smaller bright stars (they bloomed into orange blobs)
-    meta[i * 2] = bright ? 2.8 + rand() * 1.4 : 1.3 + rand() * rand() * 2.4;
+    const bright = rand() < 0.01;   // polish: fewer, smaller bright stars (they bloomed into orange blobs)
+    meta[i * 2] = bright ? 1.8 + rand() * 0.6 : 0.8 + rand() * rand() * 0.9;
     meta[i * 2 + 1] = bright || rand() < 0.3 ? rand() * 6 : -1;
   }
   const sGeo = new THREE.BufferGeometry();
@@ -141,7 +141,7 @@ export function create(ctx) {
   const moonU = { uTex: { value: null }, uLoaded: { value: 0 }, uHalo: { value: 1 } };
   loader.load('assets/sky/moon.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; moonU.uTex.value = t; moonU.uLoaded.value = 1; });
   const mwU = { uTex: { value: null }, uFade: sMat.uniforms.uFade, uGain: { value: 0 } };
-  loader.load('assets/sky/milkyway.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mwU.uTex.value = t; mwU.uGain.value = 0.3; });
+  loader.load('assets/sky/milkyway.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; mwU.uTex.value = t; mwU.uGain.value = 0.1; });
   const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.98, 32, 16), new THREE.ShaderMaterial({
     uniforms: mwU, vertexShader: MW_VS, fragmentShader: MW_FS, side: THREE.BackSide,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));

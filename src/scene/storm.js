@@ -40,7 +40,7 @@ void main() {
   float trail = smoothstep(0.06, 0.0, abs(fx + 0.1 * sin(yy * 20.0 + rr * 6.0))) * step(rr, 0.35)
               * smoothstep(head - 0.35, head, yy) * step(yy, head);
   a += trail * 0.45; glint += trail * 0.4;
-  vec3 colr = vec3(0.6, 0.66, 0.78) * (0.4 + 2.0 * uFlash) * glint + vec3(0.02, 0.025, 0.035) * a;
+  vec3 colr = vec3(0.6, 0.66, 0.78) * (0.18 + 1.2 * uFlash) * glint + vec3(0.02, 0.025, 0.035) * a;
   gl_FragColor = vec4(colr, clamp(a * 0.6, 0.0, 0.7) * uK);
 }`;
 const BEAM_VS = /* glsl */ `
@@ -56,7 +56,7 @@ uniform float uK;
 varying float vZ; varying vec3 vN, vV;
 void main() {
   float edge = pow(abs(dot(vN, vV)), 1.6);              // bright down the middle of the cone, soft at its sides
-  float along = smoothstep(0.0, 0.08, 1.0 - vZ) * pow(vZ, 0.6);   // vZ: 1 at the lamp, 0 at the far end
+  float along = smoothstep(0.0, 0.3, 1.0 - vZ) * pow(vZ, 0.6);   // fades out near the lamp: no glare blob over the pod   // vZ: 1 at the lamp, 0 at the far end
   gl_FragColor = vec4(vec3(0.75, 0.8, 0.9) * edge * along * 0.16 * uK, 1.0);
 }`;
 
@@ -119,7 +119,7 @@ export function create(ctx) {
         return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                    mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       void main() {
-        vec3 d = normalize(vD), p = d * 3.0 + vec3(0.0, 0.0, uT * 0.05);
+        vec3 d = normalize(vD), p = d * 3.0 + vec3(0.0, 0.0, -uT * 0.22);   // Stage B fix: the cloud streams aft past the jets (it looked parked)
         float c = n(p) * 0.5 + n(p * 2.3 + 4.0) * 0.3 + n(p * 5.1 + 9.0) * 0.2;
         float lit = 0.5 + 0.5 * d.y;                                   // a little brighter overhead
         vec3 col = mix(vec3(0.004, 0.006, 0.014), vec3(0.022, 0.03, 0.058), c * c * lit);
@@ -159,7 +159,7 @@ export function create(ctx) {
       ctx.storm = k;
       if (ctx.story?.strike) { ctx.story.strike = false; nextStrike = 0; }   // the story calls a strike (reveal, cold open)
       const on = k > 0.002;
-      rain.visible = on && ctx.view === 'pod'; beam.visible = ice.visible = on && fl > 0.01;
+      rain.visible = on && ctx.view === 'pod'; ice.visible = on && fl > 0.01; beam.visible = ice.visible && ctx.view !== 'pod';   // Stage B fix: from the pod, next to the lamp, the cone's sides read as two white lines
       if (!on && !base) return;
       if (!base && T.moonLight) base = { col: T.moonLight.color.clone(), I: T.moonLight.intensity, skyI: T.skyLight?.intensity ?? 0, bg: ctx.scene.background.clone(), cloud: ctx.weather?.cloud ?? 0.3,
         wisp: T.wisps ? ['uDark', 'uLit', 'uSilver'].map((n) => T.wisps.uniforms[n].value.clone()) : null };
@@ -189,8 +189,8 @@ export function create(ctx) {
       }
       if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 1.5 * flash * (ctx.flashK ?? 1);   // seat.flashK: the outside cut keeps more contrast
       if (base) ctx.scene.background.copy(base.bg).multiplyScalar(1 - 0.7 * k).addScalar(0.03 * flash);
-      if (T.stars) T.stars.uniforms.uFade.value = 1 - k;
-      if (T.moon) T.moon.visible = k < 0.5;
+      if (T.stars) T.stars.uniforms.uFade.value = Math.max(0, 1 - 3 * k);   // gone early in the cloud
+      if (T.moon) T.moon.visible = k < 0.15;
       if (base?.wisp) ['uDark', 'uLit', 'uSilver'].forEach((n, i) => T.wisps.uniforms[n].value.copy(base.wisp[i]).multiplyScalar(1 - 0.8 * k + 0.5 * flash));
       if (ctx.weather && base) ctx.weather.cloud = base.cloud + (0.95 - base.cloud) * k;
       if (!on) base = null;

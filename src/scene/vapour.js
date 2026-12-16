@@ -50,7 +50,7 @@ export function create(ctx) {
   return {
     update(dt) {
       const R = ctx.receiver, k = THREE.MathUtils.smoothstep(ctx.story?.dawn ?? ctx.tod ?? 0, 0.3, 0.7);
-      const on = k > 0.01 && R?.group?.visible && R.tips && ctx.view !== 'hold' && ctx.view !== 'cockpit';
+      const on = k > 0.01 && (ctx.story?.storm ?? 0) < 0.1 && R?.group?.visible && R.tips && ctx.view !== 'hold' && ctx.view !== 'cockpit' && ctx.view !== 'pod';   // story-run fix: not in the storm or the pod (from there the trails read as two white lines)
       mesh.visible = !!on;
       if (!on) { primed = false; return; }
       U.uK.value = k;

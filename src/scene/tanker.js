@@ -55,12 +55,17 @@ export function create(ctx) {
   const ON = new THREE.Color(5, 0.35, 0.22), OFF = new THREE.Color(0.12, 0.01, 0.01);
 
   ctx.benchTargets.tanker = { object: group, label: 'Tanker hidden' };
+  // Stage B fix: from the pod the tail light sat at the top of the window as a bloomed white blob (the real one is
+  // hidden from the operator by the tail cone). Off in the pod view only.
+  const tailI = steady.length - 1, BLACK = new THREE.Color(0, 0, 0);
+  let tailView = null;
 
   return {
     update(dt, t) {
       const ph = t % 1.25;
       const lit = ph < 0.09 || (ph > 0.22 && ph < 0.31);
       beaconMat.color.copy(lit ? ON : OFF);
+      if (tailView !== ctx.view) { tailView = ctx.view; inst.setColorAt(tailI, ctx.view === 'pod' ? BLACK : WHITE); inst.instanceColor.needsUpdate = true; }
     },
   };
 }

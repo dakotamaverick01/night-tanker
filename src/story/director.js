@@ -82,6 +82,7 @@ export function create(ctx) {
     }
     const tag = kind === 'radio' ? ' · RADIO' : kind === 'boom' ? ' · THROUGH THE BOOM' : kind === 'jet' ? ' · HIS INTERCOM' : '';
     sub.innerHTML = `<b style="font-size:11px;letter-spacing:.14em;color:#c8bd9c">${WHO[who].toUpperCase()}${tag}</b><br>${text}`;
+    sub.style.bottom = ctx.view === 'pod' ? '27vh' : 'calc(5vh + env(safe-area-inset-bottom))';   // pod: sit on the glass, clear of the lamp row
     sub.style.opacity = subsOn ? '1' : '0';
     subUntil = T + Math.max(dur, 1.6) + 0.3;
     return dur + 0.35;   // a breath after each line
@@ -149,6 +150,20 @@ export function create(ctx) {
     moveRx(to, secs) {
       const a = R.script.clone();
       story.tween(secs, (k) => R.script.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k, a.z + (to[2] - a.z) * k));
+      return secs;
+    },
+    // Stage B fix (owner: the F-15E zipped in from the bottom): fly the receiver along a smooth curve through
+    // waypoints (offsets, as moveRx), easing in and out, banking into the sideways part of the move like a pilot.
+    flyRx(points, secs) {
+      const V = ctx.THREE.Vector3, pts = [R.script.clone(), ...points.map((p) => new V(...p))];
+      const curve = new ctx.THREE.CatmullRomCurve3(pts, false, 'centripetal'), prev = R.script.clone();
+      let bank = 0;
+      story.tween(secs, (k) => {
+        curve.getPoint(k, R.script);
+        const vx = (R.script.x - prev.x) / Math.max(1e-3, ctx.dt || 1 / 30);
+        bank += (Math.max(-0.45, Math.min(0.45, -0.035 * vx)) - bank) * Math.min(1, (ctx.dt || 0.03) * 2.5);
+        R.roll = k < 1 ? bank : 0; prev.copy(R.script);
+      });
       return secs;
     },
     // Camera moves (plane frame): from/to = { x, y, z, yaw, pitch }; the player's drag-to-look rides on top.
