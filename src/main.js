@@ -30,6 +30,7 @@ import * as director from './story/director.js';
 
 const LOOK_SPEED = 0.005;
 const PITCH_LIMIT = 1.3;
+const GLANCE = [0.3, 0.15];   // story cut scenes: how far a drag can look (rad, yaw / pitch)
 
 // Seats: where the camera sits, in the tanker's frame (metres; nose towards -Z, so aft is +Z).
 // The boom pod: the operator lies face-down at the tail, looking aft and down through the window.
@@ -84,6 +85,10 @@ dom.addEventListener('pointermove', (e) => {
   if (e.pointerId !== lookId) return;
   yaw -= (e.clientX - lookX) * LOOK_SPEED;
   pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch - (e.clientY - lookY) * LOOK_SPEED));
+  if (story && seat.bars) {   // owner's run: in the story's cut-scene seats a drag is a glance, never a turn past the set
+    yaw = Math.max(seat.yaw - GLANCE[0], Math.min(seat.yaw + GLANCE[0], yaw));
+    pitch = Math.max(seat.pitch - GLANCE[1], Math.min(seat.pitch + GLANCE[1], pitch));
+  }
   lookX = e.clientX; lookY = e.clientY;
 });
 const releaseLook = (e) => { if (e.pointerId === lookId) lookId = null; };
