@@ -233,7 +233,7 @@ export function create(ctx) {
       for (let i = 0; i < tasks.length; i++) if (!run(tasks[i], dt)) { tasks.splice(i, 1); i--; }
 
       if (T > subUntil) sub.style.opacity = '0';
-      if (T > hintUntil) hint.style.opacity = '0';
+      hint.style.opacity = T > hintUntil || ctx.view !== 'pod' ? '0' : '1';   // final run: hints are for the pod; an outside cut hides them
       if (T > cardUntil) card.style.opacity = '0';
       if (T > logoUntil) logo.style.opacity = '0';
       if (T > captionUntil) caption.style.opacity = '0';

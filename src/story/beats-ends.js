@@ -3,7 +3,7 @@
 // earlier"; the tanker crossing the moon. Beat 6: out of the storm into the sunrise, the two jets locked together, the
 // player slides the nozzle out, Tusk turns his helmet up and raises a hand, rocks his wings and peels off for home; the
 // camera pulls back from ahead of the tanker into the sun, cut to black, the last radio line, the title, the end card.
-const BACK_DOWN = [0, -10, 26], PEEL = [-90, -70, 160];
+const BACK_DOWN = [0, -10, 26];
 
 export function* coldOpen(S, ctx) {
   S.setBeat(0);
@@ -82,8 +82,10 @@ export function* dawnEnd(S, ctx) {
   S.tween(3.4, (k) => { R.roll = Math.sin(k * Math.PI * 4) * 0.5 * (1 - 0.6 * k); });   // a pronounced wing rock
   yield S.say('6f');
   yield S.say('6d');
-  S.camMove({ ...ctx.cam }, { x: 135, y: 8, z: 40, yaw: 2.0, pitch: -0.28 }, 12, true);   // follow him down and away
-  S.flyRx([[-14, -16, 40], [-45, -40, 95], PEEL], 12);   // a gentle left turn down and away, banked
+  // He peels off down and away, deeper into the shot; the camera tilts to follow. (Final run: a pan to the left ran
+  // past the edge of the sunrise painting, az -133 to -21, so the move stays inside it at 16:9 and 2.16:1.)
+  S.camMove({ ...ctx.cam }, { x: 135, y: 8, z: 40, yaw: 1.63, pitch: -0.27 }, 12, true);
+  S.flyRx([[-14, -16, 40], [-60, -40, 46], [-120, -75, 40]], 12);   // a gentle banked turn down and away
   yield 2;
   yield S.say('6e');
   yield 3;

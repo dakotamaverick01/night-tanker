@@ -59,8 +59,11 @@ export function create(ctx) {
       // Stage B fix (owner: the moon shot's mountains stood still, so the plane seemed to bob in place): the painted
       // ridges slide aft past the jets. seat.matte.drift = degrees a second (the side the camera looks at flows
       // aft), drift0 = where the slide starts; restarts on every cut to the seat.
-      if (ctx.lookGen !== gen) { gen = ctx.lookGen; t0 = t; }
-      card.rotation.y = THREE.MathUtils.degToRad((m.drift || 0) * (t - t0) + (m.drift0 || 0));
+      // Story time (summed frame steps), not the wall clock: on a slow frame the story slows too, and the strip
+      // must not outrun the shot and show its edge (final review run: a seam in the moon shot).
+      if (ctx.lookGen !== gen) { gen = ctx.lookGen; t0 = 0; }
+      t0 += Math.min(dt, 0.1);
+      card.rotation.y = THREE.MathUtils.degToRad((m.drift || 0) * t0 + (m.drift0 || 0));
     },
   };
 }
