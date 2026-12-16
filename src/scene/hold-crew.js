@@ -3,11 +3,21 @@
 //    with its beam made visible in the dusty air (an additive cone) and the dust motes in it.
 // Cost: 2 draws (beam, motes), 0 extra lights.
 import * as THREE from 'three';
+import { loadPerson } from './people.js';
 
-export function addHoldCrew(ctx, root, Y0, pallet) {
+// Round 3 (frame 6): the crewman holding it, standing in the aisle up ahead on the left, turned to the cargo.
+// Upright and busy, a silhouette against the red hatch (never a casualty). tools/people.py crew-standing.glb.
+const MAN = { x: 0.88, z: -6.0, yaw: 0.8 }, LENS = [0.17, 0.21, -0.775];   // LENS: the torch tip in the figure's frame (people.py prints it)
+
+export function addHoldCrew(ctx, root, Y0, pallet, wrap) {
   // The flashlight rests on the first cargo pallet (the loadmaster was cut, owner 15 Dec: props fill the space).
   const [px, pz, , ph] = pallet;
-  const LIT = new THREE.Vector3(px + 0.3, Y0 + ph * 0.6, pz + 2.2);   // the top of the second pallet, beyond
+  const LIT = new THREE.Vector3(px + 0.45, Y0 + ph * 0.7, pz + 2.0);   // round 3: the next pallet's netted side, across the aisle from him
+  const man = new THREE.Group(); man.position.set(MAN.x, Y0 + 0.98, MAN.z); man.rotation.y = MAN.yaw; root.add(man);
+  loadPerson(ctx, 'crew-standing', wrap).then((g) => man.add(g));
+  const lensAt = new THREE.Vector3(...LENS).applyEuler(man.rotation).add(man.position);
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.9, 0.5) }));
+  lens.position.copy(lensAt); root.add(lens);
 
   // Flashlight: spot from just below and right of the eye, red-filtered (night vision).
   const spot = new THREE.SpotLight(0xff4030, 40, 16, 0.24, 0.6, 1.2);
@@ -20,7 +30,7 @@ export function addHoldCrew(ctx, root, Y0, pallet) {
     fragmentShader: `uniform float uK; varying vec2 vUv; void main() {
       float across = 1.0 - abs(vUv.x * 2.0 - 1.0), core = pow(across, 1.6) + 0.6 * pow(across, 8.0);
       float along = smoothstep(0.0, 0.04, vUv.y) * pow(1.0 - vUv.y, 1.4);
-      gl_FragColor = vec4(vec3(1.0, 0.22, 0.14) * core * along * 0.4 * uK, 1.0); }` });
+      gl_FragColor = vec4(vec3(1.0, 0.25, 0.16) * core * along * 1.0 * uK, 1.0); }` });
   const bg = new THREE.BufferGeometry();
   bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
   bg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2));
@@ -55,10 +65,10 @@ export function addHoldCrew(ctx, root, Y0, pallet) {
     light: spot,
     update(dt, t) {
       const cam = ctx.camera;
-      eye.copy(cam.position).add(new THREE.Vector3(-0.85, 0.3, -2.6).applyQuaternion(cam.quaternion));   // a crewman up the aisle, in the dark, lighting the cargo (frame 6)
+      eye.copy(lensAt);   // round 3: from the standing crewman's torch
       dir.copy(LIT).sub(eye).normalize();   // resting on the sleeper (camera and hold share the tanker's frame)
       spot.position.copy(eye); aim.position.copy(eye).addScaledVector(dir, 6);
-      shaft(eye, dir, cam.position, Math.min(eye.distanceTo(LIT), 7), 0.05, 0.9);
+      shaft(eye, dir, cam.position, Math.min(eye.distanceTo(LIT), 7), 0.03, 0.75);
       motesU.uT.value = t; motesU.uEye.value.copy(eye); motesU.uDir.value.copy(dir);
     },
   };

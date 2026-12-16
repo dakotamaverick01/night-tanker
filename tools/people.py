@@ -1,7 +1,7 @@
 # Claude's people maker (Stage A): sculpts the crew as smooth "clay" figures from posed capsules and ellipsoids
 # (a signed distance field, meshed with marching cubes, then thinned), so no outside character model is needed.
 # Seen only from behind or asleep in the dark: no faces are modelled. Vertex colours carry the clothes.
-# Usage: python3 tools/people.py   -> assets/people/pilot.glb, pilot-throttle.glb (sleeper.glb with --sleeper; cut)
+# Usage: python3 tools/people.py   -> assets/people/pilot.glb, pilot-throttle.glb, crew-standing.glb (sleeper.glb with --sleeper; cut)
 # Needs: pip install numpy scikit-image trimesh fast-simplification
 import numpy as np, trimesh, fast_simplification
 from skimage.measure import marching_cubes
@@ -46,7 +46,7 @@ class Figure:
 
 
 def human(f, M=np.eye(3), T=(0, 0, 0), spine=0.0, twist=0.0, head=(0.0, 0.0), arms=((0, 0, 0), (0, 0, 0)), legs=((0, 0), (0, 0)),
-          jacket=True, headset=True, cap=False, gloves=True, boots=True, scale=1.0):
+          jacket=True, headset=True, cap=False, gloves=True, boots=True, scale=1.0, torch=False):
     """Posed human. Pelvis at T, body frame M. spine: forward bend (rad). head: (nod, turn).
     arms: per side (left, right) = (flex forward, abduct out, elbow). legs: (hip flex, knee bend). All radians."""
     T = np.array(T, float)
@@ -68,10 +68,11 @@ def human(f, M=np.eye(3), T=(0, 0, 0), spine=0.0, twist=0.0, head=(0.0, 0.0), ar
     f.ell(H([0, 0.185, 0.022]), np.array([0.084, 0.102, 0.093]) * scale, CAP if cap else (0.05, 0.04, 0.035), k=0.01, R=Rh)   # hair / cap (covers the back of the head)
     if cap: f.ell(H([0, 0.235, 0.01]), np.array([0.07, 0.05, 0.08]) * scale, CAP, k=0.02, R=Rh)
     if headset:
-        for s in (-1, 1): f.ell(H([0.088 * s, 0.165, 0.0]), np.array([0.03, 0.05, 0.045]) * scale, BLACK, k=0.005, R=Rh)
-        band = [H([0.085 * s * np.cos(a), 0.17 + 0.105 * np.sin(a), 0.005]) for a, s in
-                [(t, 1) for t in np.linspace(0, np.pi / 2, 4)] + [(t, -1) for t in np.linspace(np.pi / 2, 0, 4)]]
-        for a, b in zip(band, band[1:]): f.cone(a, b, 0.012 * scale, 0.012 * scale, BLACK, k=0.004)
+        # round 3: big David Clark style cups and a padded band, so the headsets read from behind in the dark
+        for s in (-1, 1): f.ell(H([0.098 * s, 0.16, 0.0]), np.array([0.042, 0.068, 0.058]) * scale, BLACK, k=0.006, R=Rh)
+        band = [H([0.098 * s * np.cos(a), 0.17 + 0.118 * np.sin(a), 0.005]) for a, s in
+                [(t, 1) for t in np.linspace(0, np.pi / 2, 5)] + [(t, -1) for t in np.linspace(np.pi / 2, 0, 5)]]
+        for a, b in zip(band, band[1:]): f.cone(a, b, 0.02 * scale, 0.02 * scale, BLACK, k=0.004)
         f.cone(H([-0.09, 0.15, -0.02]), H([-0.06, 0.09, -0.11]), 0.008 * scale, 0.008 * scale, BLACK, k=0.003)   # boom mic
     # arms: (flex forward, abduct out, elbow bend)
     for s, (fl, ab, el) in zip((-1, 1), arms):
@@ -82,6 +83,9 @@ def human(f, M=np.eye(3), T=(0, 0, 0), spine=0.0, twist=0.0, head=(0.0, 0.0), ar
         f.cone(C(sh), C(e), 0.068 * scale, 0.055 * scale, SUIT_D if jacket else SUIT)
         f.cone(C(e), C(w), 0.052 * scale, 0.042 * scale, SUIT_D if jacket else SUIT)
         f.ell(C(w + fore * 0.08), np.array([0.04, 0.055, 0.025]) * scale, GLOVE if gloves else SKIN, R=M @ Rs)
+        if torch and s == 1:   # a flashlight in the right fist, pointing where the forearm points
+            f.cone(C(w + fore * 0.02), C(w + fore * 0.24), 0.02 * scale, 0.026 * scale, BLACK, k=0.005)
+            print('torch lens at', np.round(C(w + fore * 0.25), 3), 'pointing', np.round(M @ Rs @ fore, 3))
     # legs: (hip flex, knee bend); thigh forward from the hip, shin bends back
     for s, (hf, kn) in zip((-1, 1), legs):
         hp = np.array([0.095 * s, -0.05, 0])
@@ -144,6 +148,11 @@ if __name__ == '__main__':
         f = Figure()
         human(f, spine=0.12, head=(0.05, 0.0), arms=arms, legs=((1.5, 1.45), (1.5, 1.45)))
         mesh(f, (-0.42, -0.6, -0.9), (0.42, 0.98, 0.3), tris=6000, name=name)
+    # Round 3 (hold, frame 6): a crewman standing in the aisle with a flashlight (a silhouette against the red
+    # hatch; awake and upright, never a casualty). Pelvis at the origin, feet ~0.95 m below; faces -z.
+    f = Figure()
+    human(f, spine=0.06, head=(0.28, 0.15), arms=((0.15, 0.1, 0.35), (1.15, -0.25, 0.3)), legs=((0.03, 0.05), (-0.04, 0.02)), torch=True)
+    mesh(f, (-0.45, -1.05, -0.85), (0.45, 0.82, 0.3), tris=5000, name='crew-standing')
     # Sleeper: on his side (left side down) facing the wall (+x... see hold-crew.js), knees drawn up, head on his arm,
     # a knit cap, boots off. A poncho-liner blanket is draped over him in hold-crew.js.
     f = Figure()

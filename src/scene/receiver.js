@@ -78,7 +78,7 @@ export function create(ctx) {
     if (J.leak) { leakPoint = new THREE.Object3D(); leakPoint.position.set(...J.leak); jet.add(leakPoint); }
     root.add(jet);
     ctx.jets[jn] = jet;
-    built[jn] = { jet, receptacle, leakPoint, seat: { x: J.seat[0], y: J.seat[1], z: J.seat[2], yaw: J.seat[3], pitch: J.seat[4] } };
+    built[jn] = { jet, receptacle, leakPoint, tips: J.tips, seat: { x: J.seat[0], y: J.seat[1], z: J.seat[2], yaw: J.seat[3], pitch: J.seat[4] } };
   }
   const first = JETS[new URLSearchParams(location.search).get('jet')] ? new URLSearchParams(location.search).get('jet') : 'a10';
   // Bench: hides whichever jet is showing (the hidden one is already off).
@@ -91,7 +91,7 @@ export function create(ctx) {
     setJet(n) {
       if (!built[n]) return;
       for (const k in built) built[k].jet.visible = k === n;
-      Object.assign(ctx.receiver, { name: n, group: built[n].jet, receptacle: built[n].receptacle, seat: built[n].seat });
+      Object.assign(ctx.receiver, { name: n, group: built[n].jet, receptacle: built[n].receptacle, seat: built[n].seat, tips: built[n].tips });
       ctx.boom?.placeReceiver?.();
     } };
   ctx.receiver.setJet(first);

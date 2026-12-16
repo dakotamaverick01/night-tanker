@@ -24,7 +24,7 @@ SHOTS = {
     'cockpit': dict(eye=(16000, -40000, 3900), az=176, hfov=100, el0=-10.0, el1=6.0, w=3072, h=500, near=5000,
                     light=(0.5, 0.42, -0.75), kind='night', village=None),
     'sunrise': dict(eye=(5900, 11900, 6000), az=180, hfov=90, el0=-31.0, el1=6.0, w=3072, h=1260, near=2500,
-                    light=(0.55, 0.22, 0.8), kind='dawn', village=None, sun_az=172),
+                    light=(0.55, 0.22, 0.8), kind='dawn', village=None, sun_az=187, sun_el=3.5),   # round 3: sun where the game puts it (seat.sun)
 }
 
 
@@ -79,11 +79,11 @@ def shade(h, snow_real, light, kind):
     rng = np.random.default_rng(3)
     nz = gaussian_filter(rng.normal(0, 1, h.shape), 2.0); nz /= nz.std()
     snow = np.clip(snow_real * 1.1 - np.clip((slope - 0.33) * 3.0, 0, 1) + 0.25 * (nz - 0.3), 0, 1)   # real snow, shed off cliffs
-    if kind == 'dawn': snow = snow * np.clip((h - 4300) / 1100, 0, 1)   # dawn shot: snow only up high, dark valleys
+    if kind == 'dawn': snow = snow * np.clip((h - 3800) / 1000, 0, 1)   # dawn shot: snow on the high ranges (round 3: lower line, frame 4 is snowier)
     if kind == 'night':
         snowc, rockc, amb = np.array([0.80, 0.88, 1.0]), np.array([0.04, 0.045, 0.06]), np.array([0.006, 0.010, 0.024])
     else:
-        snowc, rockc, amb = np.array([1.0, 0.8, 0.58]), np.array([0.06, 0.055, 0.06]), np.array([0.012, 0.024, 0.06])
+        snowc, rockc, amb = np.array([1.0, 0.8, 0.58]), np.array([0.06, 0.055, 0.06]), np.array([0.02, 0.034, 0.075])   # round 3: bluer, brighter shade side
     lit = lam ** 1.6 * (2.8 if kind == 'dawn' else 1.0)
     fine = gaussian_filter(rng.normal(0, 1, h.shape).astype(np.float32), 0.7); fine /= fine.std()
     alb = rockc[None, None] * (1 - snow[..., None]) + snowc[None, None] * snow[..., None]
@@ -139,6 +139,14 @@ def render(name, s, h, col):
             r = int(H - 1 - rng.uniform(0.02, 0.08) * H)
             if alpha[r, c] > 0 and rng.random() < 0.8:
                 img[r - 1:r + 2, c - 1:c + 2] = [1.6, 1.0, 0.45] if rng.random() < 0.85 else [1.1, 1.2, 1.3]
+    if s['kind'] == 'dawn':                                       # round 3 (frame 4): light shafts fanning down from the sun over the range
+        sx = (s['sun_az'] - s['az'] + s['hfov'] / 2) / s['hfov'] * W; sy = H - (s['sun_el'] - s['el0']) / (s['el1'] - s['el0']) * H
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); ang = np.arctan2(xx - sx, yy - sy); dist = np.hypot(xx - sx, yy - sy) / H
+        rng2 = np.random.default_rng(21); a = rng2.normal(0, 1, 720)
+        ray = gaussian_filter(a, 2.5, mode='wrap'); ray = np.clip((ray - ray.mean()) / ray.std() * 0.5 + 0.35, 0, 1) ** 2.5
+        rays = ray[((ang + np.pi) / (2 * np.pi) * 720).astype(int) % 720] * np.exp(-dist * 3.2) * np.clip(dist * 6, 0, 1)
+        img += np.array([0.9, 0.62, 0.36], np.float32) * (rays * alpha * 0.3)[..., None]
+        del yy, xx, ang, dist
     img = np.clip(gaussian_filter(img, (1.2, 0.4, 0)), 0, 1)   # soften the step bands down each column
     rgba = np.dstack([(img / (1 + img * 0.6)) ** (1 / 2.2), alpha])   # soft shoulder, then display gamma
     out = Image.fromarray((rgba * 255).astype(np.uint8), 'RGBA').resize((s['w'], s['h']), Image.LANCZOS)

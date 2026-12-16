@@ -13,6 +13,7 @@ import * as cloud from './scene/cloud.js';
 import * as tanker from './scene/tanker.js';
 import * as receiver from './scene/receiver.js';
 import * as leak from './scene/leak.js';
+import * as vapour from './scene/vapour.js';
 import * as jetSkin from './scene/jet-skin.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
@@ -39,8 +40,8 @@ export const VIEWS = {
   hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
-  sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.45, skyI: 0.3, cloud: 0, bars: true,
-    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.7, tint: [1, 1, 1] } },
+  sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.95, skyI: 0.5, cloud: 0, bars: true,
+    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1] } },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
   // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
   // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
@@ -107,6 +108,7 @@ const SCENE_MODULES = [
   ['tanker', tanker],
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
+  ['vapour', vapour],          // Stage A round 3: wingtip vapour at dawn (reads ctx.receiver.tips)
   ['jet-skin', jetSkin],       // after the jets: paints markings, wear and the A-10's damage into their materials
   ['turbulence', turbulence],
   ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)

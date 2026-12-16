@@ -52,13 +52,17 @@ function netTex() {   // cargo under a green webbing net: olive boxes and drums,
     g.fillStyle = '#3e4034'; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 22; i++) { g.fillStyle = ['#565a48', '#40423a', '#5c5a48', '#33352e', '#4a4c3e'][i % 5]; g.fillRect(Math.random() * W, Math.random() * H, 70 + Math.random() * 170, 50 + Math.random() * 130); }
     for (let i = 0; i < 9; i++) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; g.strokeRect(Math.random() * W, Math.random() * H, 90 + Math.random() * 120, 70 + Math.random() * 100); }
-    const strap = (x0, y0, x1, y1) => {
-      g.strokeStyle = '#141a10'; g.lineWidth = 13; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-      g.strokeStyle = '#4c6236'; g.lineWidth = 8; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    // Round 3 (frame 6): a real cargo net over it all: olive webbing in diamonds, lit edges, knots at the crossings.
+    const web = (x0, y0, x1, y1) => {
+      g.strokeStyle = 'rgba(10,12,8,.85)'; g.lineWidth = 9; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = '#5f7444'; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.strokeStyle = 'rgba(170,190,140,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0 - 1, y0 - 1); g.lineTo(x1 - 1, y1 - 1); g.stroke();
     };
-    for (let k = 0; k < 4; k++) { const x = k * 128 + 40 + (Math.random() - 0.5) * 20; strap(x, 0, x + (Math.random() - 0.5) * 30, H); }
-    for (let k = 0; k < 4; k++) { const y = k * 128 + 64 + (Math.random() - 0.5) * 20; strap(0, y, W, y + (Math.random() - 0.5) * 30); }
-    g.fillStyle = '#8a8a7c'; for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) if ((k + j) % 2) g.fillRect(k * 128 + 32, j * 128 + 56, 16, 14);
+    const S = 64;   // diamonds 64 px (the texture is ~1.1 m: ~14 cm mesh, like a real 463L pallet net)
+    for (let k = -W; k <= 2 * W; k += S) { web(k, 0, k + H, H); web(k, 0, k - H, H); }
+    for (let y = 0; y <= H; y += S / 2) for (let x = (y / (S / 2)) % 2 ? S / 2 : 0; x <= W; x += S) {
+      g.fillStyle = '#1a1e14'; g.fillRect(x - 6, y - 6, 12, 12); g.fillStyle = '#7d8c5c'; g.fillRect(x - 4, y - 5, 7, 7); }
+    g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) g.fillRect(Math.random() * W, Math.random() * H, 40, 40);
   });
 }
 function seatTex() {   // red canvas seat backs, sewn webbing straps
@@ -147,6 +151,34 @@ export function create(ctx) {
   const pg = bake(pal); boxUV(pg);
   add(pg, holdLit(new THREE.MeshStandardMaterial({ color: 0xffffff, map: net, roughness: 0.95 }), 0.6));
 
+  // Round 3 (frame 6): tie-down straps over each pallet and down to the floor rings, with their ratchets (one draw).
+  const st = [];
+  for (const [x, z, w, h, l] of PALLETS) {
+    const top = Y0 + 0.08 + h + 0.07;
+    for (const dz of [-l * 0.3, l * 0.3]) {
+      st.push([Box(w + 0.1, 0.012, 0.05, 1), x, top, z + dz]);
+      for (const sd of [-1, 1]) {
+        st.push([Box(0.012, h + 0.1, 0.05, 1), x + sd * (w / 2 + 0.05), top - (h + 0.1) / 2, z + dz]);
+        st.push([Box(0.05, 0.05, 0.1, 1), x + sd * (w / 2 + 0.06), Y0 + 0.55, z + dz]);   // ratchet
+      }
+    }
+    for (const dz of [-l / 2 - 0.25, l / 2 + 0.25]) st.push([Box(0.04, 0.012, 0.55, 1).rotateX(Math.sign(dz) * 0.9), x, Y0 + 0.28, z + dz * 0.92]);   // down to the floor rings
+  }
+  add(bake(st), holdLit(new THREE.MeshStandardMaterial({ color: 0x6a6a3c, roughness: 0.9 }), 0.5, 1.2));
+
+  // Cables: bundles and loops sagging between the ribs along the upper walls and the ceiling (one draw).
+  const cab = [], rngC = (i) => (Math.sin(i * 12.9898) * 43758.5453) % 1;
+  let ci = 0;
+  for (const s of [-1, 1]) for (const [ang, r, sag] of [[0.55, 0.022, 0.06], [0.62, 0.014, 0.1], [0.7, 0.03, 0.04], [0.82, 0.012, 0.16], [0.45, 0.018, 0.12]]) {
+    const yy = CY + R * Math.cos(ang) - 0.05, xx = s * (R * Math.sin(ang) - 0.05);
+    for (let z = Z0 + 0.75; z < Z1 - 1.5; z += 1.5) {
+      const sg = sag * (0.6 + 0.8 * Math.abs(rngC(ci++)));
+      const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(xx, yy, z), new THREE.Vector3(xx * 0.97, yy - 2 * sg, z + 0.75), new THREE.Vector3(xx, yy, z + 1.5));
+      cab.push([new THREE.TubeGeometry(c, 6, r, 4, false), 0, 0, 0]);
+    }
+  }
+  add(bake(cab), holdLit(new THREE.MeshStandardMaterial({ color: 0x2a2c2a, roughness: 0.7 }), 0.6));
+
   // Portholes: small round windows, moonlight blue (HDR so they bloom), with a dark rim.
   const glass = [], rims = [];
   for (const [s, z] of [[1, -11.4], [-1, -15.8], [1, -7.0], [-1, -3.4]]) {
@@ -208,7 +240,7 @@ export function create(ctx) {
     (ctx.loading ||= []).push(p);
   }
 
-  const crew = addHoldCrew(ctx, root, Y0, PALLETS[0]);
+  const crew = addHoldCrew(ctx, root, Y0, PALLETS[0], (m) => holdLit(m, 0.25, 1.6));
   // Hide what can't be seen from inside the tube; no moonlight in here (faked in the materials instead).
   const T = (ctx.tint ||= {}), keep = {};
   const OUT = ['terrain', 'cloud'];
