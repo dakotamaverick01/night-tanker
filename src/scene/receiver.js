@@ -18,6 +18,18 @@ const JETS = {
     look: { metalness: 0, roughness: 1 } },
 };
 
+// The receptacle's lit ring and dark door in one mesh (vertex colours), so it costs one draw.
+function ringAndHole() {
+  const parts = [[new THREE.TorusGeometry(0.22, 0.04, 6, 16).rotateX(Math.PI / 2), [1.6, 1.5, 1.2]],
+    [new THREE.CircleGeometry(0.2, 12).rotateX(-Math.PI / 2).translate(0, 0.012, 0), [0.0016, 0.0018, 0.0025]]];
+  const pos = [], col = [];
+  for (const [g0, c] of parts) { const g = g0.toNonIndexed(), p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); col.push(...c); } }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }));
+}
+
 export function create(ctx) {
   const root = new THREE.Group();
   ctx.scene.add(root);
@@ -38,7 +50,6 @@ export function create(ctx) {
   // Both jets are built (the story flies the F-15E in beats 3-4 and the A-10 in 5-6); one shows at a time.
   // ?jet= picks which one shows first. ctx.jets = { a10, f15e }: each a Group holding the mesh (named after the
   // jet), its wingtip lights, receptacle and (A-10) leak point. ctx.receiver.setJet(name) swaps them.
-  const lit = (c) => new THREE.MeshBasicMaterial({ color: c });
   const tipGeo = new THREE.BoxGeometry(0.12, 0.12, 0.25);
   const built = {};
   ctx.jets = {};
@@ -59,9 +70,7 @@ export function create(ctx) {
     receptacle.name = 'receptacle';
     receptacle.position.set(...J.receptacle);
     receptacle.rotation.x = -J.slope;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 16).rotateX(Math.PI / 2), lit(new THREE.Color(1.6, 1.5, 1.2)));
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12).rotateX(-Math.PI / 2).translate(0, 0.012, 0), lit(0x050608));
-    receptacle.add(ring, hole);
+    receptacle.add(ringAndHole());   // round 3: one draw (lit ring + dark door, vertex colours)
     jet.add(receptacle);
 
     // Where the fuel leaves the wing hole (leak.js reads its world position).

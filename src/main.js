@@ -42,6 +42,11 @@ export const VIEWS = {
   sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.45, skyI: 0.3, cloud: 0, bars: true,
     matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.7, tint: [1, 1, 1] } },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
+  // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
+  // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
+  // `reveal`: the A-10 in the storm, from just under the boom, the torn left wing out to the right.
+  side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
+  reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
   moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1] }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
 
@@ -122,6 +127,7 @@ function applySeatLook(s) {
   document.body.classList.toggle('bars', !!s.bars);
   ctx.moonScale = s.moonSize || 1; ctx.moonHalo = s.moonHalo ?? 1;
   ctx.matte = s.matte || null; ctx.skyStrip = s.sky || null;
+  ctx.nightKey = s.nightKey || 1; ctx.flashK = s.flashK ?? 1; ctx.boltDir = s.bolt || null; ctx.lookGen = (ctx.lookGen || 0) + 1;
   ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null; ctx.keyI = s.keyI || null; ctx.skyI = s.skyI || null; ctx.keyDir = s.key ? new ctx.THREE.Vector3(...s.key).normalize() : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
   if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
   if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }

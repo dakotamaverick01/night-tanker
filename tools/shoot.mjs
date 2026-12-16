@@ -39,7 +39,7 @@ for (const [i, q] of (queries.length ? queries : ['']).entries()) {
   await page.waitForSelector('#go:not([disabled])', { timeout: 60000 });
   await page.click('#go');
   await page.waitForTimeout(Number(process.env.WAIT || 2500));
-  if (process.env.EVAL) { await page.evaluate(process.env.EVAL); await page.waitForTimeout(1500); }   // e.g. EVAL="__tanker.view='hold'" with ?debug
+  if (process.env.EVAL) { const r = await page.evaluate(process.env.EVAL); if (r !== undefined) console.log("EVAL", JSON.stringify(r)); await page.waitForTimeout(1500); }   // e.g. EVAL="__tanker.view='hold'" with ?debug
   const file = `${out}-${i + 1}.jpg`;
   await page.screenshot({ path: file, type: 'jpeg', quality: 80 });
   console.log(file, '|', q || '(start)', '|', (await page.textContent('#perf')).trim().replace(/\s+/g, ' '));

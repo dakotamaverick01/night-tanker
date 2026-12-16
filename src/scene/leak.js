@@ -7,7 +7,7 @@
 // the leak point is read every frame, since the story can swap ctx.receiver's fields.
 import * as THREE from 'three';
 
-const N = 2000, LIFE = 1.7, RATE = N / LIFE;
+const N = 2000, LIFE = 1.7, RATE = N / LIFE, STREAM = 0.4;   // STREAM: share of particles in the silver stream
 
 function sprite() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -26,16 +26,21 @@ export function create(ctx) {
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: sprite() }, uScale: { value: 400 }, uColor: { value: new THREE.Color(0.62, 0.68, 0.78) }, uAlpha: { value: 0.15 } },
-    vertexShader: `attribute float aAge; attribute float aSeed; uniform float uScale; varying float vA;
+    vertexShader: `#define STREAM ${STREAM.toFixed(2)}
+      attribute float aAge; attribute float aSeed; uniform float uScale; varying float vA, vJ;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
-        float s = mix(0.12, 1.5, sqrt(aAge)) * (0.6 + 0.8 * aSeed);
+        bool jet = aSeed < STREAM;   // round 3: the silver stream (a tight, bright rope of fuel), the rest is mist
+        float s = jet ? mix(0.1, 0.34, aAge) : mix(0.12, 1.5, sqrt(aAge)) * (0.6 + 0.8 * aSeed);
         gl_PointSize = aAge >= 1.0 ? 0.0 : min(s * uScale / -mv.z, 256.0);
         vA = (1.0 - aAge) * (1.0 - aAge) * smoothstep(0.0, 0.04, aAge);
+        vJ = jet ? 1.0 : 0.0;
+        if (jet) vA = (1.0 - aAge) * smoothstep(0.0, 0.02, aAge) * 5.0;
       }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uColor; uniform float uAlpha; varying float vA;
-      void main() { float m = texture2D(map, gl_PointCoord).r; gl_FragColor = vec4(uColor, m * vA * uAlpha); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uColor; uniform float uAlpha; varying float vA, vJ;
+      void main() { float m = texture2D(map, gl_PointCoord).r;
+        gl_FragColor = vec4(mix(uColor, vec3(1.25, 1.3, 1.4), vJ), min(1.0, m * vA * uAlpha) * (1.0 + vJ * m)); }`,
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const points = new THREE.Points(geo, mat);
@@ -63,7 +68,8 @@ export function create(ctx) {
       for (let i = 0; i < N; i++) {   // move and age the live ones; the air slowly stirs them
         if (age[i] >= 1) continue;
         const k = i * 3;
-        vel[k] += (Math.random() - 0.5) * 6 * dt; vel[k + 1] += ((Math.random() - 0.5) * 5 - 0.8) * dt;
+        const st = seed[i] < STREAM ? 0.15 : 1;
+        vel[k] += (Math.random() - 0.5) * 6 * dt * st; vel[k + 1] += ((Math.random() - 0.5) * 5 * st - 0.8) * dt;
         pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
         age[i] = Math.min(1, age[i] + dt / LIFE);
       }
@@ -73,6 +79,10 @@ export function create(ctx) {
         const r = Math.random(), j = r < SRC[0][3] ? 0 : r < SRC[0][3] + SRC[1][3] ? 1 : 2, a = here[j], b = prev[j];
         next = (next + 1) % N;
         vel[k] = (Math.random() - 0.5) * 1.6; vel[k + 1] = -0.5 - Math.random() * 0.7; vel[k + 2] = 16 + Math.random() * 8;
+        if (seed[i] < STREAM) { const a2 = here[2], b2 = prev[2];   // the stream: out of the underside, falling and trailing aft
+          vel[k] = (Math.random() - 0.5) * 0.25; vel[k + 1] = -4.5 - Math.random() * 0.6; vel[k + 2] = 12 + Math.random() * 2;
+          pos[k] = b2.x + (a2.x - b2.x) * f + vel[k] * lag; pos[k + 1] = b2.y + (a2.y - b2.y) * f + vel[k + 1] * lag; pos[k + 2] = b2.z + (a2.z - b2.z) * f + vel[k + 2] * lag;
+          age[i] = lag / LIFE; continue; }
         pos[k] = b.x + (a.x - b.x) * f + (Math.random() - 0.5) * 0.4 + vel[k] * lag;
         pos[k + 1] = b.y + (a.y - b.y) * f + (Math.random() - 0.5) * 0.08 + vel[k + 1] * lag;
         pos[k + 2] = b.z + (a.z - b.z) * f + (Math.random() - 0.5) * 0.3 + vel[k + 2] * lag;

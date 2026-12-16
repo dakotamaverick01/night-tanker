@@ -146,7 +146,7 @@ export function create(ctx) {
     }
     bolt.geometry.dispose(); bolt.geometry = new THREE.BufferGeometry(); bolt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const side = forceFlash ? 1 : Math.random() < 0.5 ? -1 : 1;   // review: frame 3 has it on the left                    // aft and to one side, low: in the pod's view
-    bolt.userData.dir = new THREE.Vector3(side * (0.25 + Math.random() * 0.3), -0.2 - Math.random() * 0.1, 1).normalize();
+    bolt.userData.dir = ctx.boltDir ? new THREE.Vector3(...ctx.boltDir).normalize() : new THREE.Vector3(side * (0.25 + Math.random() * 0.3), -0.2 - Math.random() * 0.1, 1).normalize();   // a shot may place it (seat.bolt)
   };
 
   let base = null, nextStrike = 3, flash = 0, strikeT = -1;
@@ -174,17 +174,18 @@ export function create(ctx) {
       bolt.visible = flash > 0.3;
       if (bolt.visible) { bolt.position.copy(ctx.camera.position).addScaledVector(bolt.userData.dir, 300); bolt.scale.setScalar(0.11); bolt.lookAt(ctx.camera.getWorldPosition(tmp2)); boltMat.opacity = flash; }
       wall.visible = on; wall.position.copy(ctx.camera.position);
-      wallU.uT.value = t; wallU.uK.value = k; wallU.uFlash.value = flash; if (bolt.userData.dir) wallU.uBolt.value.copy(bolt.userData.dir);
+      if (ctx.terrainRoot) ctx.terrainRoot.visible = k < 0.97;   // round 3: deep in the storm the wall hides the ground: skip its 3 draws
+      wallU.uT.value = t; wallU.uK.value = k; wallU.uFlash.value = flash * (0.5 + 0.5 * (ctx.flashK ?? 1)); if (bolt.userData.dir) wallU.uBolt.value.copy(bolt.userData.dir);
       rainU.uT.value = t; rainU.uK.value = k; rainU.uFlash.value = flash;
       beamU.uK.value = k * (1 + flash * 0.5); iceU.uT.value = t; iceU.uK.value = k;
       // The moon key light becomes the floodlight; the sky light carries the lightning.
       if (T.moonLight && base) {
         T.moonLight.color.copy(base.col).lerp(white, k);
-        T.moonLight.intensity = base.I + (1.7 - base.I) * k;
+        T.moonLight.intensity = base.I + (1.7 * (ctx.nightKey || 1) - base.I) * k;
         tmp.copy(T.moonLight.target.position).addScaledVector(lampDir, 80);
         if (k > 0.5) T.moonLight.position.copy(tmp);
       }
-      if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 1.5 * flash;
+      if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 1.5 * flash * (ctx.flashK ?? 1);   // seat.flashK: the outside cut keeps more contrast
       if (base) ctx.scene.background.copy(base.bg).multiplyScalar(1 - 0.7 * k).addScalar(0.03 * flash);
       if (T.stars) T.stars.uniforms.uFade.value = 1 - k;
       if (T.moon) T.moon.visible = k < 0.5;

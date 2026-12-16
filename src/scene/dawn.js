@@ -99,7 +99,7 @@ export function create(ctx) {
   if (T.skyLight) { N.skyC = T.skyLight.color.clone(); N.gndC = T.skyLight.groundColor.clone(); N.skyI = T.skyLight.intensity; }
   };
 
-  let last = -1;
+  let last = -1, gen = -1;
   const lp = new THREE.Vector3(), SUN0 = SUN.clone(), sunWas = new THREE.Vector3();
   const apply = (k) => {
     blendColor(ctx.scene.background, N.bg, D.bg, k);
@@ -112,7 +112,7 @@ export function create(ctx) {
       tu.uMoon.value.copy(N.moon).lerp(SUN, k).normalize(); if (tu.uDawn) tu.uDawn.value = k; }
     if (wu) { blendColor(wu.uDark.value, N.dark, D.dark, k); blendColor(wu.uLit.value, N.lit, D.lit, k); blendColor(wu.uSilver.value, N.silver, D.silver, k); }
     if (hu) blendColor(hu.uCol.value, N.hazeCol, D.hazeCol, k);
-    if (T.moonLight) { blendColor(T.moonLight.color, N.moonCol, D.moonCol, k); T.moonLight.intensity = L(N.moonI, ctx.keyI || D.moonI, k);
+    if (T.moonLight) { blendColor(T.moonLight.color, N.moonCol, D.moonCol, k); T.moonLight.intensity = L(N.moonI * (ctx.nightKey || 1), ctx.keyI || D.moonI, k);   // round 3: a shot may lift the night key (seat.nightKey)
       // Stage A: at dawn the key light swings round to the sun, so the jets get a warm rim from behind
       const tg = T.moonLight.target.position; lp.copy(N.moonPos).sub(tg).normalize().lerp(ctx.keyDir || SUN, k).normalize();   // a shot may set its own key (seat.key)
       T.moonLight.position.copy(tg).addScaledVector(lp, 80); }
@@ -128,7 +128,7 @@ export function create(ctx) {
       if (!captured) { if (!ctx.loaded || ctx.view === 'hold') return; capture(); }
       const tod = ctx.story?.dawn ?? ctx.tod;   // the story drives it once it exists; ?tod for review
       SUN.copy(ctx.sunDir || SUN0).normalize();   // Stage A: a shot may place the sun (main.js seat.sun)
-      if (!SUN.equals(sunWas)) { sunWas.copy(SUN); last = -1; }
+      if (!SUN.equals(sunWas) || gen !== ctx.lookGen) { sunWas.copy(SUN); gen = ctx.lookGen; last = -1; }
       if (tod !== last && ctx.view !== 'hold') { last = tod; apply(tod); }
     },
   };
