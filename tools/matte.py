@@ -20,7 +20,7 @@ R_EARTH = 6371000.0
 # 90 = right +x, 180 = aft), horizontal and vertical extent (deg), elevation of the strip's bottom, light, size.
 SHOTS = {
     'moon': dict(eye=(9000, -44000, 2900), az=182, hfov=26, el0=-2.2, el1=3.6, w=2400, h=580, near=6000,
-                 light=(0.55, 0.38, -0.75), kind='night', village=(0.45, 0.56)),
+                 light=(0.55, 0.38, -0.75), kind='night', village=(0.45, 0.56), fog=(3100, 260)),   # round 3: valley cloud (top m, ripple m)
     'cockpit': dict(eye=(16000, -40000, 3900), az=176, hfov=100, el0=-10.0, el1=6.0, w=3072, h=500, near=5000,
                     light=(0.5, 0.42, -0.75), kind='night', village=None),
     'sunrise': dict(eye=(5900, 11900, 6000), az=180, hfov=90, el0=-31.0, el1=6.0, w=3072, h=1260, near=2500,
@@ -117,11 +117,18 @@ def render(name, s, h, col):
         hh = map_coordinates(hs, [ri, ci], order=3, mode='nearest', prefilter=False)
         tv = map_coordinates(tn, [(pz / tcell) % T, (px / tcell) % T], order=1, mode='wrap')
         hh = hh + tv * 6
+        fogged = None
+        if s.get('fog'):                                          # round 3 (frame 1): cloud lying in the valleys, its top rippled
+            ftop = s['fog'][0] + s['fog'][1] * (map_coordinates(tn, [(pz / 90) % T, (px / 90) % T], order=1, mode='wrap') / 3)
+            fogged = np.clip((ftop - hh) / 450, 0, 1) * np.clip((di - 9000) / 15000, 0, 1)   # soft: mist pooling low between the ridges
         hh = np.where(ok, hh, 900.0) - di * di / (2 * R_EARTH) * 0.87
         e = np.arctan2(hh - eh, di)
         y = (e - el0) / (el1 - el0) * H                          # rows counted from the bottom
         cc = np.stack([map_coordinates(cs[k], [ri, ci], order=3, mode='nearest', prefilter=False) for k in range(3)], -1)
         cc = np.clip(cc * (1 + 0.1 * tv)[:, None], 0, None)
+        if fogged is not None:                                    # moonlit cloud tops: soft blue-white, a little texture
+            cl = np.array([0.30, 0.36, 0.48], np.float32)[None] * (0.8 + 0.12 * tv)[:, None]
+            cc = cc * (1 - 0.85 * fogged[:, None]) + cl * 0.85 * fogged[:, None]
         f = 0.7 * (1 - np.exp(-di / (45000 if s['kind'] == 'night' else 34000)))
         if s['kind'] == 'night': cc = cc * (0.3 + 0.7 * min(1.0, max(0.0, (di - 6000) / 22000)))   # the near ranges sit in shadow
         hc = haze_c if s['kind'] != 'dawn' else haze_c * (1 - g * (f / 0.7) ** 2) + warm * g * (f / 0.7) ** 2
