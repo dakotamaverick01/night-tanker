@@ -112,12 +112,13 @@ void main() {
   vec3 c = mix(texture2D(uMap, vU).rgb, texture2D(uNear, vec2(q.x, 1.0 - q.y)).rgb, 1.0 - smoothstep(0.43, 0.5, e));
   c = pow(c, vec3(1.55)) * uExp * uTint * 1.0;   // Stage A: deep night valleys, silver snow (target frame 2)
   float lum = dot(c, vec3(0.3, 0.5, 0.2));          // dawn (target frame 4): blue shadow, gold on the lit snow
-  c = mix(c, mix(c * vec3(0.45, 0.6, 1.0), c * vec3(1.7, 1.15, 0.62), smoothstep(0.05, 0.45, lum)), uDawn);
+  c = mix(c, mix(c * vec3(0.5, 0.52, 0.72), c * vec3(1.5, 1.12, 0.78), smoothstep(0.08, 0.6, lum)), uDawn);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.3 * uDawn);   // polish: dawn ground less saturated (was a blue sea)
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
   vec3 haze = uHaze * (1.0 + 1.5 * low * low) + uGlow * pow(toMoon, 4.0) * low;
-  float f = 1.0 - exp(-vD / 50000.0);
+  float f = (1.0 - exp(-vD / mix(30000.0, 17000.0, uDawn))) * 0.92;   // polish: aerial perspective, far ridges fade into the air
   f = max(f, (1.0 - smoothstep(${(BASE).toFixed(1)}, ${(BASE + 600).toFixed(1)}, vH)) * 0.18 * smoothstep(4000.0, 15000.0, vD));   // valley mist
   gl_FragColor = vec4(mix(c, haze, clamp(f, 0.0, 1.0)), 1.0);
 }`;
@@ -130,8 +131,8 @@ export function create(ctx) {
   ctx.terrainRoot = root;   // dawn.js: the far runway lives here
   ctx.terrainHeight = (x, z) => (dem ? height(x, z - travel, 200) : BASE);
   const bin = (f) => fetch(new URL(`../../assets/terrain/${f}.bin`, import.meta.url)).then((r) => r.arrayBuffer());
-  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.jpg', import.meta.url).href);
-  const far = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/far-shade.jpg', import.meta.url).href);
+  const img = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/near-shade.webp', import.meta.url).href);
+  const far = new THREE.TextureLoader().loadAsync(new URL('../../assets/terrain/far-shade.webp', import.meta.url).href);
   const p = Promise.all([bin('hindukush'), bin('hindukush-near'), img, far]).then(([a, b, t, f]) => {
     f.colorSpace = THREE.SRGBColorSpace;
     farTex = f;
@@ -191,7 +192,7 @@ function build(ctx, root) {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.34 }, uDawn: { value: 0 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
-      uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
+      uHaze: { value: new THREE.Color(0.022, 0.03, 0.055) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,
   });

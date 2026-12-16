@@ -80,7 +80,7 @@ export function create(ctx) {
 
   // Night values, captured from each module once everything has loaded (terrain arrives late), and dawn targets.
   const N = {}, D = {
-    bg: new THREE.Color(0.05, 0.06, 0.1), exp: 0.5, tint: new THREE.Color(1, 1, 1), haze: new THREE.Color(0.025, 0.035, 0.07), glow: new THREE.Color(0.3, 0.15, 0.06),
+    bg: new THREE.Color(0.05, 0.06, 0.1), exp: 0.5, tint: new THREE.Color(1, 1, 1), haze: new THREE.Color(0.075, 0.07, 0.09), glow: new THREE.Color(0.42, 0.22, 0.1),
     dark: new THREE.Color(0.11, 0.1, 0.13), lit: new THREE.Color(0.42, 0.32, 0.28), silver: new THREE.Color(0.7, 0.42, 0.26),
     hazeCol: new THREE.Color(0.13, 0.12, 0.16), moonCol: new THREE.Color(1.0, 0.66, 0.36), moonI: 3.4,
     skyC: new THREE.Color(0.3, 0.36, 0.55), sheen: new THREE.Color(0.3, 0.2, 0.12), gndC: new THREE.Color(0.06, 0.06, 0.08), skyI: 0.9,
