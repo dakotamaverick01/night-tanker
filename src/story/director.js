@@ -1,5 +1,6 @@
-// The story director (Claude, Stage 2 step 3): plays the six beats (beats.js) as one ~5:30 run. ?story starts it;
-// ?story&beat=3 jumps straight to a beat (review). Rewritten from RAF Lancaster's director for a run that waits
+// The story director (Claude, Stage 2 step 3; Stage B adds the cold open, beat 0): plays the beats (beats.js) as one
+// ~5:45 run. ?story starts it; ?story&beat=3 jumps straight to a beat (review); ?story&auto (test) helps every contact
+// at once and answers every tap, for timing runs. Rewritten from RAF Lancaster's director for a run that waits
 // on the player: each beat is a generator that yields seconds to wait, a function to wait until it's true, or null
 // (next frame).
 // This file owns the screen around the scene (black fades, title card, subtitles, hints, the one tap button), the
@@ -20,7 +21,8 @@ function el(css) {
 
 export function create(ctx) {
   const q = new URLSearchParams(location.search);
-  const startBeat = Math.max(1, Math.min(6, Number(q.get('beat')) || 1));
+  const startBeat = Math.max(0, Math.min(6, Number(q.get('beat')) || 0));
+  ctx.autoPlay = q.has('auto');
   const subsOn = q.get('subs') !== '0';
 
   // Screen layers (above the boom controls, z-index 4; the start screen and report stay on top).
@@ -32,6 +34,12 @@ export function create(ctx) {
   const hint = el('left:50%;top:17%;transform:translateX(-50%);z-index:9;color:rgba(245,236,220,.92);text-align:center;' +   // Stage A: no pill, just words on the glass
     'font:13px/1.4 system-ui,sans-serif;letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 6px #000,0 0 2px #000;' +
     'opacity:0;transition:opacity .6s;');
+  const logo = document.createElement('img');   // Stage B: the title smash (the start screen's wordmark)
+  logo.src = new URL('../../assets/ui/title-moon.png', import.meta.url).href;
+  logo.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(52vw,520px);z-index:9;pointer-events:none;opacity:0;transition:opacity .15s;';
+  document.body.appendChild(logo);
+  const caption = el('left:max(5vw,env(safe-area-inset-left));bottom:calc(12.5vh + 14px);z-index:9;color:#e6dcc4;font:600 12px/1.6 system-ui,sans-serif;' +
+    'letter-spacing:.28em;text-transform:uppercase;text-shadow:0 0 6px #000;opacity:0;transition:opacity 1.2s;');
   const tapBtn = document.createElement('button');
   tapBtn.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;min-height:56px;padding:0 30px;' +
     'border-radius:28px;border:1px solid rgba(240,236,224,.7);background:rgba(0,0,0,.35);color:#f0ece0;font:16px system-ui;' +
@@ -70,6 +78,7 @@ export function create(ctx) {
       ac.resume?.();
       const s = ac.createBufferSource(); s.buffer = buf; s.connect(voiceBus); s.start();
       s.onended = () => s.disconnect();
+      ctx.sfx?.voice?.(buf.duration, kind);   // Stage C's sound bed ducks under speech (absent until it lands)
     }
     const tag = kind === 'radio' ? ' · RADIO' : kind === 'boom' ? ' · THROUGH THE BOOM' : kind === 'jet' ? ' · HIS INTERCOM' : '';
     sub.innerHTML = `<b style="font-size:11px;letter-spacing:.14em;color:#c8bd9c">${WHO[who].toUpperCase()}${tag}</b><br>${text}`;
@@ -108,13 +117,14 @@ export function create(ctx) {
   ctx.turb = 0.4;
   ctx.motion ||= { bumpId: 0, lastBump: null };
   const story = ctx.story = {
-    beat: 0, dawn: 0, pdlFlash: false, lightsDim: false,
+    beat: 0, dawn: 0, pdlFlash: false, lightsDim: false, storm: 0, flood: 0, strike: false, passed: { brass: 0, tusk: 0 },
     get t() { return T; },
     setBeat(n) { story.beat = beatNow = n; beatStats[n] = { start: T, worst: 0, slow: 0, js: 0, frames: 0 }; },
     say, spawn,
     tween: (secs, fn) => spawn(tweenGen(secs, fn)),
     cut(view) { ctx.cam = null; ctx.setView(view); },
-    fade(to, secs = 1.2) {   // black overlay to opacity `to`; returns secs so a beat can `yield S.fade(0)`
+    fade(to, secs = 1.2, color = '#000') {   // overlay to opacity `to`; returns secs so a beat can `yield S.fade(0)`
+      black.style.background = color;
       const from = Number(black.style.opacity) || 0;
       if (fadeTask) fadeTask.gen.return();
       spawn(tweenGen(secs, (k) => { black.style.opacity = (from + (to - from) * k).toFixed(3); }));
@@ -129,9 +139,12 @@ export function create(ctx) {
       let tapped = false;
       tapBtn.textContent = HINTS[key] || key; tapBtn.style.display = 'block';
       tapBtn.onclick = () => { tapped = true; tapBtn.style.display = 'none'; };
+      if (ctx.autoPlay) setTimeout(() => tapBtn.onclick(), 1500);
       return () => tapped;
     },
     card(text, secs) { card.textContent = text; card.style.opacity = '1'; cardUntil = T + secs; },
+    title(secs) { logo.style.opacity = '1'; logoUntil = T + secs; return secs; },
+    caption(text, secs) { caption.textContent = text; caption.style.opacity = '1'; captionUntil = T + secs; },
     // Move the receiver's story offset (ctx.receiver.script) to [x, y, z] over secs.
     moveRx(to, secs) {
       const a = R.script.clone();
@@ -140,8 +153,8 @@ export function create(ctx) {
     },
     // Camera moves (plane frame): from/to = { x, y, z, yaw, pitch }; the player's drag-to-look rides on top.
     camMove(from, to, secs) {
-      ctx.cam = { ...from };
-      story.tween(secs, (k) => { for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) ctx.cam[key] = from[key] + (to[key] - from[key]) * k; });
+      const c = ctx.cam = { ...from };   // a later cut or move replaces ctx.cam: this tween then just runs out
+      story.tween(secs, (k) => { for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) c[key] = from[key] + (to[key] - from[key]) * k; });
       return secs;
     },
     bump(strength = 0.6) { ctx.motion.lastBump = { strength, near: strength }; ctx.motion.bumpId++; },
@@ -162,7 +175,18 @@ export function create(ctx) {
       const box = el('left:50%;bottom:12vh;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;' +
         'align-items:center;gap:12px;pointer-events:auto;color:#cfc6b0;font:14px system-ui;');
       const m = Math.floor(T / 60), sec = String(Math.floor(T % 60)).padStart(2, '0');
-      box.textContent = `Your night: ${m}:${sec}`;
+      const lb = (n) => Math.round(n / 100) * 100;
+      const P = story.passed, tally = document.createElement('div');
+      tally.style.cssText = 'text-align:center;font:600 13px/1.9 system-ui;letter-spacing:.2em;color:#e9e2d0;';
+      tally.innerHTML = `FUEL PASSED &nbsp;${(lb(P.brass) + lb(P.tusk)).toLocaleString('en-US')} LB<br>` +
+        `<span style="font-weight:400;letter-spacing:.08em;color:#b8ae96">Brass 31 · ${lb(P.brass).toLocaleString('en-US')} lb &nbsp; Tusk 45 · ${lb(P.tusk).toLocaleString('en-US')} lb</span><br>` +
+        `ONE A-10 HOME<br><span style="font-weight:400;letter-spacing:.08em;color:#8f8775">Your night: ${m}:${sec}</span>`;
+      const credits = document.createElement('div');
+      credits.style.cssText = 'max-width:74vw;text-align:center;font:11px/1.5 system-ui;color:#8f8775;';
+      credits.textContent = 'Places, units and people are fictional. The aircraft and the procedures are real. ' +
+        'Terrain: Terrain Tiles (Mapzen, NASA SRTM). Snow: modified Copernicus Sentinel data 2022. Moon: NASA LRO. ' +
+        'Props: Poly Haven (CC0). Stand-in voices: Kokoro-82M. Built with three.js.';
+      box.append(tally, credits);
       const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:14px;';
       const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn);
         b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:24px;border:1px solid #e9e2d0;background:none;color:#e9e2d0;font:16px system-ui;';
@@ -172,7 +196,7 @@ export function create(ctx) {
       box.appendChild(row);
     },
   };
-  let hintUntil = 0, cardUntil = 0, started = false;
+  let hintUntil = 0, cardUntil = 0, logoUntil = 0, captionUntil = 0, started = false;
 
   addEventListener('pointerdown', () => { audio(); ac?.resume?.(); }, { capture: true });
 
@@ -184,7 +208,7 @@ export function create(ctx) {
         started = true;
         loadAll();
         SETUP[startBeat]?.(story, ctx);
-        spawn((function* () { for (let b = startBeat; b <= 6; b++) yield* BEATS[b](story, ctx); })());
+        spawn((function* () { for (let b = startBeat; b <= 6; b++) yield* BEATS[b](story, ctx); })());   // 0 = the cold open
       }
       T += dt;
       for (let i = 0; i < tasks.length; i++) if (!run(tasks[i], dt)) { tasks.splice(i, 1); i--; }
@@ -192,6 +216,8 @@ export function create(ctx) {
       if (T > subUntil) sub.style.opacity = '0';
       if (T > hintUntil) hint.style.opacity = '0';
       if (T > cardUntil) card.style.opacity = '0';
+      if (T > logoUntil) logo.style.opacity = '0';
+      if (T > captionUntil) caption.style.opacity = '0';
 
       const s = beatStats[beatNow];
       if (s) {
