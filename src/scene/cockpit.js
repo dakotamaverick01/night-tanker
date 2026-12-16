@@ -12,13 +12,14 @@ import { loadPerson } from './people.js';
 // The pilots' fake light: rim of warm red from the dome lights above, green spill from the panel below and ahead,
 // cool moonlight from the windscreen on edges facing forward. Adds emission, costs no lights.
 function pilotLit(mat) {
+  mat.color.setHex(0x343434);   // round 3: darker, so they read as silhouettes with lit edges (frame 5)
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec3 Nw = normalize(normal); vec3 Vw = normalize(vViewPosition);
       float rim = pow(1.0 - abs(dot(Nw, Vw)), 2.5);
       vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), fwV = normalize((viewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
       float up = max(dot(Nw, upV), 0.0), fw = max(dot(Nw, fwV), 0.0), dn = max(-dot(Nw, upV), 0.0);
-      totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.4, 0.25, 0.14) * (0.06 + 0.5 * rim) * (0.3 + up)
+      totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.4, 0.25, 0.14) * (0.06 + 0.9 * rim) * (0.3 + up)
         + vec3(0.25, 1.0, 0.45) * (0.05 + 0.2 * fw) + vec3(0.3, 0.45, 0.8) * rim * fw * 0.4);`);
   };
   return mat;
@@ -68,6 +69,10 @@ function panelTex() {
     scr(760, 60, 250, 230, 'eng'); scr(1040, 60, 250, 230, 'eng'); scr(760, 330, 250, 230, 'fuel'); scr(1040, 330, 250, 230, 'eng');
     gauge(700, 140, 34); gauge(1350, 140, 34); gauge(700, 420, 34); gauge(1350, 420, 34);
     for (let i = 0; i < 4; i++) gauge(790 + i * 156, 600, 30);   // Stage A: standby engine gauges under the screens
+    // Round 3 (frame 5): the panel packed with lit round gauges in tiers, and annunciator strips, as in the frame
+    for (const [x0, x1] of [[520, 690], [1360, 1530]]) for (let y = 70; y < 600; y += 92) for (let x = x0; x <= x1; x += 85) gauge(x, y, 32);
+    for (const x of [40, 2008]) for (let y = 90; y < 600; y += 90) gauge(x, y, 30);
+    for (let i = 0; i < 18; i++) { g.fillStyle = ['#1e7a40', '#8a6a18', '#1e7a40', '#7a1e18'][i % 4]; g.fillRect(560 + i * 52, 18, 40, 14); }
   });
 }
 
@@ -83,11 +88,27 @@ function overheadTex() {
         const cx = x + 30 + (k % 3) * 80, cy = y + 45 + Math.floor(k / 3) * 70;
         if ((b + k) % 4 === 0) { g.fillStyle = '#050607'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); g.fillStyle = '#4a4e52'; g.fillRect(cx - 2, cy - 14, 4, 10); }
         else { g.fillStyle = '#3c4044'; g.fillRect(cx - 3, cy - 15, 6, 18); g.fillStyle = '#24272b'; g.beginPath(); g.arc(cx, cy + 6, 8, 0, 7); g.fill(); }
-        if ((b * 7 + k) % 10 === 0) { g.fillStyle = ['#ff3820', '#28e070', '#ffa828'][k % 3]; g.fillRect(cx + 18, cy - 12, 13, 8); }
+        if ((b * 7 + k) % 3 === 0) { g.fillStyle = ['#ff3820', '#28e070', '#28e070', '#ffa828'][(b + k) % 4]; g.fillRect(cx + 18, cy - 12, 15, 10); }   // round 3: more lamps lit
       }
       g.fillStyle = '#c86850'; g.font = 'bold 12px monospace'; g.textAlign = 'center';
       g.fillText(['FUEL', 'HYD', 'ELEC', 'BLEED', 'ANTI-ICE', 'LIGHTS', 'PRESS', 'ENG START'][b % 8], x + 120, y + 146);
     }
+  });
+}
+
+// Centre pedestal top (round 3): radio heads with green digit windows, trim wheels and the throttle quadrant slots.
+function pedTex() {
+  return canvasTex(256, 512, (g, W, H) => {
+    g.fillStyle = '#0a0b0d'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) {
+      const y = 200 + i * 50;
+      g.fillStyle = '#111316'; g.fillRect(8, y, W - 16, 44); g.strokeStyle = '#1e2126'; g.strokeRect(8, y, W - 16, 44);
+      g.fillStyle = '#020303'; g.fillRect(24, y + 8, 80, 18); g.fillRect(140, y + 8, 80, 18);
+      g.fillStyle = '#38f088'; g.font = 'bold 15px monospace'; g.fillText((118 + i * 3.25).toFixed(2), 28, y + 23); g.fillText((121 + i * 1.5).toFixed(2), 144, y + 23);
+      g.fillStyle = '#3a3e42'; g.beginPath(); g.arc(122, y + 34, 7, 0, 7); g.fill();
+    }
+    g.fillStyle = '#040505'; for (let i = 0; i < 4; i++) g.fillRect(36 + i * 52, 20, 14, 160);   // throttle slots
+    g.fillStyle = '#1e7a40'; for (let i = 0; i < 4; i++) g.fillRect(30 + i * 52, 186, 26, 6);
   });
 }
 
@@ -129,8 +150,13 @@ export function create(ctx) {
     ...posts,
     [Box(2.84, 0.24, 0.28), 0, -0.52, Z + 0.03, 0.3],                 // header above windscreen
     [Box(2.86, 0.08, 2.2), 0, -0.36, Z + 1.05],                       // forward roof
-    [Box(0.08, 2.22, 2.2), -1.36, -1.55, Z + 1.05],                   // port wall (full height)
-    [Box(0.08, 2.22, 2.2), 1.36, -1.55, Z + 1.05],                    // starboard wall (full height)
+    // Round 3 (frame 5): side windows either side, the painted range showing through them.
+    ...[-1, 1].flatMap((sd) => [
+      [Box(0.08, 1.12, 2.2), sd * 1.36, -2.1, Z + 1.05],              // wall below the window
+      [Box(0.08, 0.3, 2.2), sd * 1.36, -0.59, Z + 1.05],              // above it
+      [Box(0.08, 0.82, 0.6), sd * 1.36, -1.13, Z + 1.85],             // aft of it
+      [Box(0.1, 0.82, 0.09), sd * 1.36, -1.13, Z + 0.85],             // the post between the two panes
+    ]),
     [Box(2.86, 0.08, 2.4), 0, -2.62, Z + 1.05],                       // forward floor
     [Box(2.78, 1.08, 0.12), 0, -2.14, Z + 0.04],                      // closed nose bulkhead under glareshield
   ];
@@ -138,10 +164,16 @@ export function create(ctx) {
   // Faces: main panel, overhead, glareshield controller — emissives halved so displays glow in the dark.
   const face = (tex, w, h, glow, tint = [1, 1, 1]) => add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x606468, map: tex,
     emissiveMap: tex, emissive: new THREE.Color(glow * tint[0], glow * tint[1], glow * tint[2]), roughness: 0.6 }));
-  const ip = face(panelTex(), 2.4, 0.75, 0.9, [0.85, 1.15, 0.9]); ip.position.set(0, -2.02, Z + 0.32); ip.rotation.x = -0.12;   // Stage A (frame 5): green-lit
-  const ov = face(overheadTex(), 1.0, 1.1, 0.5); ov.position.set(0, -0.46, Z + 0.75); ov.rotation.x = 1.15;
+  const ip = face(panelTex(), 2.4, 0.75, 1.5, [0.8, 1.2, 0.9]); ip.position.set(0, -2.02, Z + 0.32); ip.rotation.x = -0.12;   // Stage A (frame 5): green-lit; round 3: brighter
+  const ov = face(overheadTex(), 1.0, 1.1, 1.0); ov.position.set(0, -0.46, Z + 0.75); ov.rotation.x = 1.15;
   const mcp = face(mcpTex(), 1.2, 0.15, 0.42); mcp.position.set(0, -1.52, Z + 0.3); mcp.rotation.x = -0.35;
 
+  // Round 3 (frame 5): depth. Wing panels angled in toward each pilot either side of the main panel, a lit
+  // radio/throttle face on the centre pedestal, and the glareshield's lower lip shading the panel top.
+  for (const sd of [-1, 1]) {
+    const wp = face(panelTex(), 0.9, 0.62, 1.2, [0.8, 1.2, 0.9]); wp.position.set(sd * 1.42, -1.98, Z + 0.62); wp.rotation.set(-0.1, -sd * 0.75, 0);
+  }
+  const ped = face(pedTex(), 0.46, 0.9, 1.3, [0.9, 1.1, 0.9]); ped.position.set(0, -2.07, Z + 1.0); ped.rotation.x = -Math.PI / 2 + 0.12;
   // Centre pedestal, seats, and pilot body/head/headset silhouettes merged into one dark draw.
   const darkParts = [[Box(0.5, 0.34, 1.0), 0, -2.25, Z + 1.0]];
   for (let i = 0; i < 4; i++) darkParts.push([new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), -0.09 + i * 0.06, -1.98, Z + 0.95, -0.5],
