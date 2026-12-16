@@ -201,7 +201,7 @@ export function create(ctx) {
   // The flood: faint red fill only, shifted slightly aft to tint the bulkhead/bunk/breakers. Third and last live light.
   // Stage A: the two red dome lights on the overhead that the frame has, glowing (no light: the flood does the work).
   add(bake([[new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), -0.52, -0.6, Z + 0.75], [new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), 0.52, -0.6, Z + 0.75]]),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 0.14, 0.07) }));
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.08, 0.04) }));
   const flood = new THREE.PointLight(0xffa060, 3.5, 5.0, 1.2);
   flood.position.set(0, -0.85, Z + 2.1); root.add(flood);
   ctx.benchTargets.cockpit = { object: root, label: 'Cockpit hidden' };

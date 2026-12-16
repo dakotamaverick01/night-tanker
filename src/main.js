@@ -47,7 +47,7 @@ export const VIEWS = {
   wave: { x: -4.6, y: 0.75, z: -3.9, yaw: -1.45, pitch: 0.06, fov: 28, ride: 'receiver', own: true, bars: true },
   // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
   sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.95, skyI: 0.5, cloud: 0, bars: true,
-    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1], drift: 0.4, drift0: -5 } },
+    matte: { img: 'sunrise', az: -77.4, hfov: 112, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1], drift: 0.4, drift0: -5 } },
   // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
   // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
   // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.

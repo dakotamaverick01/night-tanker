@@ -53,6 +53,7 @@ export function addHoldCrew(ctx, root, Y0, pallet, wrap) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPr * 2.0; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying float vA; void main() { gl_FragColor = vec4(vec3(1.0, 0.55, 0.45) * vA, 1.0); }` }));
   motes.frustumCulled = false; root.add(motes);
+  motes.visible = false;   // story-run fix: lit specks bunched at the far end read as a glowing ghost figure
 
   const dir = new THREE.Vector3(), eye = new THREE.Vector3();
   return {

@@ -66,33 +66,19 @@ export function* dawnEnd(S, ctx) {
   yield 1;
   yield S.say('6c');
   B.stow();
-  // The hand-raise: his helmet turns up toward us, then the hand.
-  S.cut('wave');
-  const w = { x: -4.6, y: 0.75, z: -3.9, yaw: -1.45, pitch: 0.06 };   // low and abeam, his canopy against the dawn sky
-  S.camMove(w, { x: -4.15, y: 0.8, z: -3.95, yaw: -1.45, pitch: 0.065 }, 9);   // a slow push in
-  const T = ctx.tusk || { look: 0, hand: 0 };
-  T.look = T.hand = 0;
-  yield 1;
-  S.tween(1.3, (k) => { T.look = k; });
-  yield 1.4;
-  S.tween(0.9, (k) => { T.hand = k; });
-  yield 1.2;
-  yield S.say('6f');
-  yield 0.4;
-  S.tween(0.9, (k) => { T.hand = 1 - k; });
-  yield 0.6;
-  // Stage B fix (from the pod the stowing boom hid him): from ahead of the tanker into the sunrise, he rocks his
-  // wings and peels off down and away while the camera slowly pulls back; the sun swells to fill the frame, then black.
+  // Story-run fix: the close hand-raise shot was cut (his hand never read against the dark canopy). He says
+  // goodbye the pilot's way instead: from ahead of the tanker into the sunrise he rocks his wings, then peels off
+  // down and away while the camera slowly pulls back; the sun swells to fill the frame, then black.
   yield S.fade(1, 0.6);
   ctx.cam = null;
   S.cut('sunrise');
-  const a = { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165 };
-  S.camMove(a, { x: 95, y: 14, z: 30, yaw: Math.PI / 2 - 0.2, pitch: -0.15 }, 16);
+  const a = { x: 80, y: 0, z: 30, yaw: Math.PI / 2 - 0.12, pitch: -0.1 };   // wide enough for both jets
+  S.camMove(a, { x: 110, y: 10, z: 40, yaw: Math.PI / 2 - 0.1, pitch: -0.12 }, 18);
   S.fade(0, 0.8);
-  T.look = 0;
+  yield 0.6;
   S.tween(3, (k) => { R.roll = Math.sin(k * Math.PI * 4) * 0.35 * (1 - k); });
+  yield S.say('6f');
   yield S.say('6d');
-  yield 1;
   S.flyRx([[-14, -16, 40], [-45, -40, 95], PEEL], 12);   // a gentle left turn down and away, banked
   yield 2;
   yield S.say('6e');

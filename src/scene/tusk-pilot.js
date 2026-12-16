@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VIEWS = { wave: 1, sunrise: 1 };
+const VIEWS = { wave: 1 };   // story-run fix: drawn without depth test, so never in the wide sunrise shot (the wave shot is now review-only)
 const HEAD = [0, 0.98, -4.55];   // helmet centre in the A-10's frame (its pilot's eye: receiver.js seat)
 
 function painted(g, c) {   // one flat vertex colour per part, so parts can merge into one draw

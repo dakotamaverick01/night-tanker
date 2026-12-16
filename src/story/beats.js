@@ -132,7 +132,7 @@ export const BEATS = {
     S.cut('falloff');
     const f = { x: -25, y: -6, z: -4, yaw: -2.356, pitch: -0.09 };
     S.camMove(f, { ...f, yaw: -2.5, pitch: -0.13 }, 11);   // pans a little to follow him
-    S.flyRx([[0, -3, 7], [3, -11, 24], [9, -15, 38]], 11);   // back and down, clear of the boom (to the right wing off-screen)
+    S.flyRx([[0, -3, 7], [2, -6, 20], [6, -8, 34]], 11);   // back and down, clear of the boom (to the right wing off-screen)
     yield 1.5;
     yield S.say('3i');
     yield S.say(ctx.story.clean !== false ? '4a' : '4b');
