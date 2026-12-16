@@ -92,19 +92,7 @@ export function create(ctx) {
   layer.addEventListener('pointerup', up);
   layer.addEventListener('pointercancel', up);
 
-  // Sounds: made in code, started by the first tap (browsers need a tap before sound).
-  let ac = null;
-  addEventListener('pointerdown', () => { if (!ac && !q.has('nosound')) { try { ac = new AudioContext(); } catch { /* no sound */ } } }, { once: true, capture: true });
-  ctx.boomSound = (kind) => {
-    if (!ac) return;
-    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(kind === 'contact' ? 140 : 320, t);
-    o.frequency.exponentialRampToValueAtTime(kind === 'contact' ? 45 : 120, t + 0.18);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'contact' ? 0.35 : 0.25));
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.4);
-  };
+  // Sounds: src/audio/sound.js (Stage C) owns ctx.boomSound.
 
   let shown = true;
   return {

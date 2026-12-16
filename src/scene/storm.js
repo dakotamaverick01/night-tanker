@@ -165,7 +165,7 @@ export function create(ctx) {
         wisp: T.wisps ? ['uDark', 'uLit', 'uSilver'].map((n) => T.wisps.uniforms[n].value.clone()) : null };
       // lightning: a strike every 4-9 s, two quick flickers then a fading afterglow
       nextStrike -= dt;
-      if (on && nextStrike <= 0) { nextStrike = 4 + Math.random() * 5; strikeT = 0; makeBolt(); }
+      if (on && nextStrike <= 0) { nextStrike = 4 + Math.random() * 5; strikeT = 0; makeBolt(); ctx.strike = (ctx.strike || 0) + 1; }   // sound.js: thunder
       if (strikeT >= 0) {
         strikeT += dt;
         flash = strikeT < 0.07 ? 1 : strikeT < 0.13 ? 0.15 : strikeT < 0.2 ? 0.85 : Math.max(0, 0.6 * (1 - (strikeT - 0.2) / 0.35));
