@@ -7,7 +7,7 @@
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
 import { bake, Box, viewGate } from './util.js';
-import { noiseTex, quiltTex, consoleTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
+import { noiseTex, quiltTex, consoleTex, panelTex, counter, lampWords, PANEL, DIALS, LAMPS, LAMP } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
 // in view, panel strip below). Camera 56° vertical in the pod (main.js). The real pod comes in NEON-002.
@@ -21,9 +21,10 @@ function frame(half, h, r, depth, bevel, top = h, bot = -h) {
   const o = new THREE.Shape();
   o.moveTo(-half, bot); o.lineTo(half, bot); o.lineTo(half, top); o.lineTo(-half, top); o.lineTo(-half, bot);
   const x0 = -OPEN.x, x1 = OPEN.x, y0 = OPEN.bot, y1 = OPEN.top, hole = new THREE.Path();
-  hole.moveTo(x0 + r, y0); hole.lineTo(x1 - r, y0); hole.quadraticCurveTo(x1, y0, x1, y0 + r); hole.lineTo(x1, y1 - r);
-  hole.quadraticCurveTo(x1, y1, x1 - r, y1); hole.lineTo(x0 + r, y1); hole.quadraticCurveTo(x0, y1, x0, y1 - r);
-  hole.lineTo(x0, y0 + r); hole.quadraticCurveTo(x0, y0, x0 + r, y0);
+  // Stage A (frame 2): an octagonal opening, the corners cut straight
+  hole.moveTo(x0 + r, y0); hole.lineTo(x1 - r, y0); hole.lineTo(x1, y0 + r); hole.lineTo(x1, y1 - r);
+  hole.lineTo(x1 - r, y1); hole.lineTo(x0 + r, y1); hole.lineTo(x0, y1 - r);
+  hole.lineTo(x0, y0 + r); hole.lineTo(x0 + r, y0);
   o.holes.push(hole);
   return new THREE.ExtrudeGeometry(o, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 6 });
 }
@@ -48,7 +49,7 @@ export function create(ctx) {
   ctx.plane.add(root);
 
   const wallMap = noiseTex(1024, 70, 40, 7), wallBump = noiseTex(1024, 128, 90, 11);
-  const wall = new THREE.MeshStandardMaterial({ color: 0x5a6260, map: wallMap, roughnessMap: wallBump, roughness: 0.85, metalness: 0.15,
+  const wall = new THREE.MeshStandardMaterial({ color: 0x3e4446, map: wallMap, roughnessMap: wallBump, roughness: 0.85, metalness: 0.15,
     bumpMap: wallBump, bumpScale: 0.6 });
   const pad = new THREE.MeshStandardMaterial({ color: 0x2a2624, map: wallMap, roughness: 0.95, bumpMap: wallBump, bumpScale: 1.2 });
   const black = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.55, metalness: 0.3 });
@@ -62,8 +63,14 @@ export function create(ctx) {
     [Box(1.4, 0.05, 0.5), 0, 0.42, -0.45, 0.25],
     [Box(0.05, 1.2, 1.2), -0.75, -0.1, -0.2, 0, 0.35], [Box(0.05, 1.2, 1.2), 0.75, -0.1, -0.2, 0, -0.35],
   ]), wall);
-  add(frame(W, H, 0.09, T, 0.018).translate(0, 0, -D - T), new THREE.MeshStandardMaterial({ color: 0x9a8f86, map: quiltTex(), roughness: 1 }));   // quilted surround, rounded opening (still B)
-  add(bake([[frame(OPEN.x + 0.05, 0.2, 0.11, 0.012, 0.006, OPEN.top + 0.04, OPEN.bot - 0.04), 0, 0, -D + 0.006]]), wall);   // raised metal bezel
+  add(frame(W, H, 0.13, T, 0.018).translate(0, 0, -D - T), new THREE.MeshStandardMaterial({ color: 0x3a3c3e, map: quiltTex(), roughness: 1 }));   // Stage A: dark charcoal padded surround, octagonal opening
+  add(bake([[frame(OPEN.x + 0.05, 0.2, 0.13, 0.03, 0.01, OPEN.top + 0.045, OPEN.bot - 0.045), 0, 0, -D + 0.006]]), new THREE.MeshStandardMaterial({ color: 0x45494c, roughness: 0.6, metalness: 0.6, emissive: 0x080b10 }));   // raised metal bezel, cool edge
+  // Small indicator lamps round the window (amber, green, red): glow in post. One draw.
+  const ind = [[-0.42, -0.19, 0], [-0.37, -0.19, 1], [0.38, -0.19, 0], [0.475, 0.04, 1], [-0.475, 0.1, 2], [0.475, 0.12, 0], [-0.475, -0.02, 0]];
+  const indCol = [new THREE.Color(2.2, 1.1, 0.15), new THREE.Color(0.15, 1.8, 0.4), new THREE.Color(2.0, 0.15, 0.08)];
+  const indM = new THREE.InstancedMesh(new THREE.CircleGeometry(0.009, 10), new THREE.MeshBasicMaterial(), ind.length);
+  ind.forEach(([x, y, c], i) => { indM.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, -D + 0.04)); indM.setColorAt(i, indCol[c]); });
+  root.add(indM);
   // Overhead switch row and the sill under the panel: small dark parts, one draw.
   const sw = []; for (let i = 0; i < 14; i++) sw.push([Box(0.02, 0.03, 0.05, 1), -0.5 + i * 0.075, 0.39, -0.62]);
   add(bake(sw), black);
@@ -78,7 +85,7 @@ export function create(ctx) {
   // needles, status lamps and the offload counter on top of it (panel's own frame: x right, y up, z out).
   const ptex = panelTex();
   const panel = new THREE.Group();
-  panel.position.set(0, -0.165, -0.37); panel.rotation.x = -0.42; root.add(panel);   // faces the eye
+  panel.position.set(0, -0.158, -0.345); panel.rotation.x = -0.42; root.add(panel);   // faces the eye
   add(new THREE.PlaneGeometry(PANEL.w, PANEL.h), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, map: ptex, roughness: 0.7,
     emissiveMap: ptex, emissive: new THREE.Color(0.9, 0.55, 0.45) }), panel);
   add(bake([[Box(PANEL.w + 0.04, PANEL.h + 0.03, 0.02, 1), 0, 0, -0.011]]), black, panel);
@@ -88,14 +95,18 @@ export function create(ctx) {
     const n = add(new THREE.BoxGeometry(0.003, r * 0.85, 0.002).translate(0, r * 0.42, 0), needleMat, panel);
     n.position.set(x, y, 0.003); needles[k] = n;
   }
-    const lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.038, 0.0155), new THREE.MeshBasicMaterial(), LAMPS.length);
-  const mm = new THREE.Matrix4(), off = new THREE.Color(0.05, 0.03, 0.02);
+  // Annunciator lenses: one instanced draw; each instance shows its own word cell of lampWords() (gl_InstanceID).
+  const lensMat = new THREE.MeshBasicMaterial({ map: lampWords() });
+  lensMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>',
+    `#include <uv_vertex>\n  vMapUv.x = (vMapUv.x + float(gl_InstanceID)) / ${LAMPS.length}.0;`); };
+  const lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(LAMP.w, LAMP.h), lensMat, LAMPS.length);
+  const mm = new THREE.Matrix4(), off = new THREE.Color(0.17, 0.09, 0.07);   // unlit lens: the word just readable in the red flood
   LAMPS.forEach(([x, y], i) => { lamps.setMatrixAt(i, mm.makeTranslation(x, y, 0.002)); lamps.setColorAt(i, off); });
   panel.add(lamps);
-  const LAMP_ON = [new THREE.Color(1.5, 0.7, 0.08), new THREE.Color(0.1, 1.3, 0.3), new THREE.Color(1.8, 0.12, 0.08)];
+  const LAMP_ON = { amber: new THREE.Color(2.4, 1.2, 0.15), green: new THREE.Color(0.25, 2.2, 0.55), red: new THREE.Color(2.8, 0.25, 0.12) };
   const count = counter();
   const cnt = add(new THREE.PlaneGeometry(0.075, 0.0186), new THREE.MeshBasicMaterial({ map: count.tex, color: new THREE.Color(1.6, 1.6, 1.6) }), panel);
-  cnt.position.set(0.02, -0.023, 0.002);
+  cnt.position.set(0.02, -0.015, 0.002);
 
   // Controls: flight control stick (right hand), telescope lever (left hand), each held by a gloved hand.
   const ctl = (right) => {
@@ -128,7 +139,7 @@ export function create(ctx) {
   add(bake(backs), black, wide);
 
   // The red flood: dim, from overhead behind the eye. Third and last live light; no shadow.
-  const flood = new THREE.PointLight(0xff3a28, 4, 2.5, 1.5);
+  const flood = new THREE.PointLight(0xff6a50, 0.9, 2.5, 1.5);   // Stage A: dimmer, so the surround reads charcoal
   flood.position.set(0, 0.35, 0.15); root.add(flood);
 
   root.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
@@ -154,9 +165,13 @@ export function create(ctx) {
       needles.press.rotation.z = -sweep(B.state === 'contact' ? 0.62 + Math.sin(t * 3) * 0.02 : 0.05);
       blink = B.state === 'contact' ? 0 : blink + dt;
       const disc = B.disconnects > 0 && B.state !== 'contact' && blink < 2 && (t * 3) % 1 < 0.6;
-      lamps.setColorAt(0, B.state === 'ready' ? LAMP_ON[0] : off);
-      lamps.setColorAt(1, B.state === 'contact' ? LAMP_ON[1] : off);
-      lamps.setColorAt(2, disc ? LAMP_ON[2] : off);
+      // Messages (boom.js say()) light their own lamp for as long as they last: LIMIT amber, BREAKAWAY red, flashing.
+      const msg = B.msgT > 0 ? B.msg : '', fl = (t * 4) % 1 < 0.6;
+      lamps.setColorAt(0, msg === 'LIMIT' && fl ? LAMP_ON.amber : off);
+      lamps.setColorAt(1, B.state === 'ready' ? LAMP_ON.amber : off);
+      lamps.setColorAt(2, B.state === 'contact' ? LAMP_ON.green : off);
+      lamps.setColorAt(3, disc ? LAMP_ON.red : off);
+      lamps.setColorAt(4, msg === 'BREAKAWAY' && fl ? LAMP_ON.red : off);
       lamps.instanceColor.needsUpdate = true;
       count.draw(B.fuel);
     },

@@ -29,8 +29,8 @@ export function create(ctx) {
     'font:600 26px/1.5 Georgia,serif;letter-spacing:.32em;white-space:pre-line;opacity:0;transition:opacity 1.5s;');
   const sub = el('left:50%;bottom:calc(5vh + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:70vw;' +
     'text-align:center;color:#f1ecdf;font:15px/1.35 system-ui,sans-serif;text-shadow:0 0 6px #000,0 0 2px #000;opacity:0;transition:opacity .25s;');
-  const hint = el('left:50%;top:22%;transform:translateX(-50%);z-index:9;color:rgba(240,236,224,.9);text-align:center;' +
-    'font:14px/1.4 system-ui,sans-serif;letter-spacing:.08em;padding:8px 16px;border-radius:18px;background:rgba(0,0,0,.35);' +
+  const hint = el('left:50%;top:17%;transform:translateX(-50%);z-index:9;color:rgba(245,236,220,.92);text-align:center;' +   // Stage A: no pill, just words on the glass
+    'font:13px/1.4 system-ui,sans-serif;letter-spacing:.06em;white-space:nowrap;text-shadow:0 0 6px #000,0 0 2px #000;' +
     'opacity:0;transition:opacity .6s;');
   const tapBtn = document.createElement('button');
   tapBtn.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;min-height:56px;padding:0 30px;' +
@@ -167,8 +167,8 @@ export function create(ctx) {
       const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn);
         b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:24px;border:1px solid #e9e2d0;background:none;color:#e9e2d0;font:16px system-ui;';
         row.appendChild(b); return b; };
-      const copy = btn('Copy results', () => { document.getElementById('report')?.click(); copy.textContent = 'Copied'; });
-      btn('Fly it again', () => { location.search = '?story'; });
+      if (ctx.testMode) { const copy = btn('Copy results', () => { document.getElementById('report')?.click(); copy.textContent = 'Copied'; }); }
+      btn('Fly it again', () => { location.search = ctx.testMode ? '?story&perf=1' : '?story'; });
       box.appendChild(row);
     },
   };

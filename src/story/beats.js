@@ -20,6 +20,14 @@ function* waitContact(S, ctx, helpAfter = HELP_AFTER) {   // until plugged in; h
   B.assist = 0;
 }
 
+// Stage A round 3 (owner's card): a short cut outside the pod to the side angle of target frames 2 and 3, then back.
+// Plugged in, so the player has nothing to fly meanwhile; back in the pod only if nothing else has cut away.
+function* outsideCut(S, ctx, view, secs) {
+  S.cut(view);
+  yield secs;
+  if (ctx.view === view) S.cut('pod');
+}
+
 export const SETUP = {
   1(S, ctx) { ctx.receiver.setJet('f15e'); ctx.receiver.script.set(...FAR_AHEAD); },
   3(S, ctx) { ctx.receiver.setJet('f15e'); ctx.receiver.script.set(...LEFT_WING); ctx.boom.lower(); S.cut('pod'); S.fade(0, 1); },
@@ -102,7 +110,7 @@ export const BEATS = {
     while (B.fuel < FUEL) {
       yield* waitContact(S, ctx, first ? HELP_AFTER : 12);
       yield S.say('3e');
-      if (first) { yield S.say('3f'); yield S.say('3g'); first = false; }
+      if (first) { S.spawn(outsideCut(S, ctx, 'side', 4)); yield S.say('3f'); yield S.say('3g'); first = false; }   // round 3: frame 2
       yield () => B.state !== 'contact' || B.fuel >= FUEL;
       if (B.state !== 'contact') { yield 0.6; yield S.say('3x'); }   // slipped out: he drops back, try again
     }
@@ -199,6 +207,7 @@ export const BEATS = {
     B.canContact = true;
     yield* waitContact(S, ctx, 20);
     B.locked = true;   // from here he can't fall out (the toggles get locked in the lines below; no gap to slip)
+    S.spawn(outsideCut(S, ctx, 'reveal', 4.5));   // round 3: frame 3, the torn wing from outside
     yield S.say('5m');
     yield S.say('5n');
     yield S.say('5o');

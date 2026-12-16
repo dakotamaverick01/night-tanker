@@ -16,8 +16,12 @@ export const TAIL = { a10: 'TK', f15e: 'BR' };
 
 export const MARKS = {
   a10: {
-    look: { roughness: 0.78, metalness: 0.05 },
-    weather: { panel: 0.1, grime: 0.35, streak: 0.4, edge: 0.2 },
+    look: { roughness: 0.55, metalness: 0.08, albedo: 0.7 },
+    weather: { panel: 0.22, grime: 0.35, streak: 0.4, edge: 0.2 },
+    // Close-up detail (jet-skin.js): [soot, heat tint, oil, seam grime]; soot sources [x, y, z, radius, plume length]
+    // on the right side (mirrored): the engine exhausts, and the gun gas that blackens an A-10's lower nose.
+    detail: [1.4, 0.5, 0.55, 0.35],
+    soot: [[1.47, 0.82, 5.25, 0.55, 5.5], [1.5, -0.2, 5.5, 0.6, 3.5], [0, -0.95, -8.15, 0.3, 4.0]],
     marks: () => [
       // Touch-up paint over the made-up roundels and lettering Meshy painted on (drawn first, under the rest).
       ...[[-2.2, -0.4], [2.2, -0.4], [0, 0], [0, -1.6], [5.3, 0.2], [-6.6, -0.1]].map(([x, z]) =>
@@ -60,8 +64,10 @@ export const MARKS = {
   },
 
   f15e: {
-    look: { roughness: 0.7, metalness: 0.1 },
-    weather: { panel: 0.09, grime: 0.25, streak: 0.3, edge: 0.15 },
+    look: { roughness: 0.5, metalness: 0.12, albedo: 0.72 },
+    weather: { panel: 0.2, grime: 0.25, streak: 0.3, edge: 0.15 },
+    detail: [0.85, 1.0, 0.45, 0.28],
+    soot: [[0.65, -0.78, 8.3, 0.62, 3.5]],   // nozzles: heat-tinted metal ahead, soot on the stabs behind
     marks: () => [
       ...both({ art: 'text', text: TAIL.f15e, color: F15_INK, at: [1.94, 1.45, 7.75], w: 1.1, h: 0.85 }),
       ...both({ art: 'text', text: 'AF 95-312', color: F15_INK, at: [1.94, 0.75, 7.85], w: 1.1, h: 0.24 }),
@@ -89,8 +95,10 @@ export const MARKS = {
   },
 
   kc135: {
-    look: { roughness: 0.62, metalness: 0.12 },
-    weather: { panel: 0.08, grime: 0.42, streak: 0.6, edge: 0.15 },
+    look: { roughness: 0.48, metalness: 0.12, albedo: 0.8 },
+    weather: { panel: 0.16, grime: 0.42, streak: 0.6, edge: 0.15 },
+    detail: [0.9, 0.35, 0.6, 0.3],
+    soot: [[7.2, -4.3, -16.0, 0.85, 9.0], [13.4, -3.9, -11.0, 0.8, 8.0]],   // CFM56 exhausts: soot under the flaps
     marks: () => [
       // Forward fuselage above the windows: U.S. AIR FORCE (reads front to back on both sides).
       ...both({ art: 'text', text: 'U.S. AIR FORCE', color: TANK_INK, at: [1.9, -1.1, -24.0], w: 9.0, h: 0.78, squeeze: 0.92 }),

@@ -13,11 +13,14 @@ import * as cloud from './scene/cloud.js';
 import * as tanker from './scene/tanker.js';
 import * as receiver from './scene/receiver.js';
 import * as leak from './scene/leak.js';
+import * as vapour from './scene/vapour.js';
 import * as jetSkin from './scene/jet-skin.js';
 import * as turbulence from './scene/turbulence.js';
 import * as pod from './scene/pod.js';
 import * as boom from './scene/boom.js';
 import * as dawn from './scene/dawn.js';
+import * as backdrop from './scene/backdrop.js';
+import * as storm from './scene/storm.js';
 import * as cockpit from './scene/cockpit.js';
 import * as hold from './scene/hold.js';
 import * as touch from './scene/touch.js';
@@ -33,9 +36,19 @@ export const VIEWS = {
   pod: { x: 0, y: -1.2, z: 0, yaw: Math.PI, pitch: -0.6, touch: true },
   receiver: { x: 0, y: 1.25, z: -4.2, yaw: 0, pitch: 0.55, ride: 'receiver' },
   chase: { x: 30, y: -6, z: 28, yaw: 0.95, pitch: 0.02 },
-  cockpit: { x: 0.1, y: -0.95, z: -30.15, yaw: 0, pitch: -0.12 },     // beat 1: jump seat behind the pilots
-  hold: { x: 0, y: -2.1, z: -24, yaw: Math.PI, pitch: -0.05 },       // beat 2: walking aft through the cargo hold
+  cockpit: { x: 0, y: -1.45, z: -30.0, yaw: 0, pitch: 0.03, fov: 60, matte: { img: 'cockpit', az: 0, hfov: 100, el0: -4, el1: 12, k: 0.9, tint: [0.8, 0.9, 1.1] }, moon: [0.1, 0.2, -1], moonSize: 1.5 },   // Stage A: behind the pilots (frame 5)     // beat 1: jump seat behind the pilots
+  hold: { x: 0.35, y: -1.85, z: -13.4, yaw: Math.PI + 0.03, pitch: -0.04, fov: 48 },       // beat 2: walking aft through the cargo hold
   outside: { x: -55, y: 6, z: 45, yaw: -0.88, pitch: -0.08 },   // story: the one outside shot (beat 6)
+  // Stage A, target frame 4: from ahead and to port, looking aft past both jets into the sunrise.
+  sunrise: { x: 50, y: 3, z: 18, yaw: Math.PI / 2 - 0.22, pitch: -0.165, fov: 40, sun: [-1, 0.075, -0.36], key: [0.7, 0.6, 0.3], keyI: 0.95, skyI: 0.5, cloud: 0, bars: true,
+    matte: { img: 'sunrise', az: -77.4, hfov: 90, el0: -31, el1: 6, k: 0.9, tint: [1, 1, 1] } },
+  // Stage A, target frame 1: telephoto from abeam, the tanker crossing the moon (moved behind it for this shot only).
+  // Stage A round 3, target frames 2 and 3: short outside cuts during the pod beats (owner's card: the pod looks down
+  // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
+  // `reveal`: the A-10 in the storm, from just under the boom, the torn left wing out to the right.
+  side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
+  reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
+  moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1] }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
 
 const q = new URLSearchParams(location.search);
@@ -69,7 +82,7 @@ dom.addEventListener('pointerup', releaseLook);
 dom.addEventListener('pointercancel', releaseLook);
 
 // Vertical field of view: 56° in the pod (window option B, owner 15 Dec), 50° elsewhere (about 90° across sideways).
-const fovOf = (v) => Number(q.get('fov')) || (v === 'pod' ? 56 : v === 'receiver' ? 60 : 50);
+const fovOf = (v) => Number(q.get('fov')) || VIEWS[v]?.fov || (v === 'pod' ? 56 : v === 'receiver' ? 60 : 50);
 ctx.camera.fov = fovOf(viewName);
 ctx.camera.updateProjectionMatrix();
 
@@ -81,19 +94,28 @@ ctx.setView = (name) => {
   ({ yaw, pitch } = seat.ride && ctx.receiver?.seat ? ctx.receiver.seat : seat);
   ctx.camera.fov = fovOf(name); ctx.camera.updateProjectionMatrix();
   ctx.touchOn = !!seat.touch;
+  applySeatLook(seat);
   ctx.onView?.(name);
 };
+
+if (q.has('shot')) document.body.classList.add('shot');   // review stills: no readout or report button
+// Test mode (readout, Copy results, touch hints, nozzle slider): phone tests and debugging only; the game is clean.
+ctx.testMode = ['bench', 'test', 'debug'].some((k) => q.has(k)) || q.get('perf') === '1';
+document.documentElement.classList.toggle('test', ctx.testMode);
 
 const SCENE_MODULES = [
   ['night-sky', nightSky],
   ['terrain', terrain],
+  ['backdrop', backdrop],     // Stage A: matte-painted mountain strips for the cinematic seats (seat.matte)
   ['cloud', cloud],
   ['tanker', tanker],
   ['receiver', receiver],     // replaces starter.js (kept in the repo as the simple stand-in)
   ['leak', leak],              // after receiver: reads ctx.receiver.leakPoint
+  ['vapour', vapour],          // Stage A round 3: wingtip vapour at dawn (reads ctx.receiver.tips)
   ['jet-skin', jetSkin],       // after the jets: paints markings, wear and the A-10's damage into their materials
   ['turbulence', turbulence],
   ['dawn', dawn],              // after sky, terrain, cloud and receiver: blends their night look to dawn (ctx.tod)
+  ['storm', storm],            // Stage A: after dawn (borrows its lights): rain, floodlight beam, lightning
   ['boom', boom],
   ...(seat.touch || story ? [['touch', touch]] : []),   // story: built for the pod beats whatever the start seat
   ['pod', pod],                // pod interior, pod view only (after touch: moves the stick with your thumb)
@@ -103,6 +125,19 @@ const SCENE_MODULES = [
   ...(story ? [['director', director]] : []),   // director last: it reads everyone's state
 ];
 const modules = SCENE_MODULES.map(([, m]) => m.create(ctx));
+// Stage A: per-shot moon position and letterbox bars (the cinematic shots).
+const MOON0 = ctx.moonDir?.clone();
+function applySeatLook(s) {
+  if (ctx.moonDir && MOON0) s.moon ? ctx.moonDir.set(...s.moon).normalize() : ctx.moonDir.copy(MOON0);
+  document.body.classList.toggle('bars', !!s.bars);
+  ctx.moonScale = s.moonSize || 1; ctx.moonHalo = s.moonHalo ?? 1;
+  ctx.matte = s.matte || null; ctx.skyStrip = s.sky || null;
+  ctx.nightKey = s.nightKey || 1; ctx.flashK = s.flashK ?? 1; ctx.boltDir = s.bolt || null; ctx.lookGen = (ctx.lookGen || 0) + 1;
+  ctx.sunDir = s.sun ? new ctx.THREE.Vector3(...s.sun) : null; ctx.keyI = s.keyI || null; ctx.skyI = s.skyI || null; ctx.keyDir = s.key ? new ctx.THREE.Vector3(...s.key).normalize() : null;   // dawn.js   // backdrop.js: painted ridges for the telephoto shots
+  if (ctx.weather) { ctx.weather.base ??= ctx.weather.cloud; ctx.weather.cloud = s.cloud ?? ctx.weather.base; }
+  if (ctx.jets) { if (s.solo) for (const k in ctx.jets) ctx.jets[k].visible = false; else if (ctx.receiver?.setJet && ctx.receiver.name) ctx.receiver.setJet(ctx.receiver.name); }
+}
+applySeatLook(seat);
 const names = SCENE_MODULES.map(([n]) => n);
 if (seat.ride && ctx.receiver?.seat?.yaw !== undefined && camQ.length !== 5) ({ yaw, pitch } = ctx.receiver.seat);   // per-jet look
 
@@ -118,8 +153,8 @@ if (q.has('debug')) window.__tanker = ctx;
 
 // "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
 const go = document.getElementById('go');
-go.disabled = true; go.textContent = 'Loading…';
-Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'Tap to begin'; },
+go.disabled = true; go.textContent = 'LOADING…';
+Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'TAP TO BEGIN'; },
   (e) => { go.textContent = 'Could not load: tap to reload'; go.disabled = false; go.onclick = () => location.reload(); console.error(e); });
 go.addEventListener('click', () => {
   if (go.onclick) return;

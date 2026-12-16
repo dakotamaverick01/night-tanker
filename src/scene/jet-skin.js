@@ -22,9 +22,14 @@ const VERT_BODY = `#include <begin_vertex>
   vJetN = normalize(mat3(uJetM) * objectNormal);`;
 
 const FRAG_HEAD = `uniform sampler2D uWeather; uniform sampler2D uAtlas; uniform vec4 uW; uniform float uTile; uniform float uGlow; uniform vec3 uBounce;
+uniform vec3 uSkyHi, uSkyLo, uMoonW; uniform float uSheen, uAlb;   // Stage A: sky sheen + moon glint (target frame 2)
 uniform vec4 uDB[NDEC]; uniform highp sampler2D uDD;   // per marking: bounding sphere here, the rest in uDD (4 texels)
 #ifdef NHOLE
 uniform vec3 uHoles[NHOLE]; uniform vec4 uWing;
+#endif
+uniform vec4 uDet;   // Stage A close-up detail strengths: soot, heat tint, oil, seam grime
+#ifdef NSOOT
+uniform vec4 uSoot[NSOOT]; uniform float uSootL[NSOOT];   // exhaust / gun soot sources (right side, mirrored), plume length
 #endif
 varying vec3 vJet; varying vec3 vJetN;
 vec3 jetBump(vec3 sp, vec3 n, vec2 dH, float fd) {
@@ -34,7 +39,19 @@ vec3 jetBump(vec3 sp, vec3 n, vec2 dH, float fd) {
 }
 `;
 
+// Sky sheen: the paint reflects a two-tone sky (moonlit above, dark ground below) and a hard moon glint, weighted by
+// Fresnel and gloss. No env map, no light: a few ALU per pixel. dawn.js warms uSkyHi/uMoonW's colour via uniforms.
+const SHEEN = `{
+  vec3 vN = normalize(normal), vV = normalize(vViewPosition);
+  vec3 rw = (vec4(reflect(-vV, vN), 0.0) * viewMatrix).xyz;
+  float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(vN, vV), 0.0, 1.0), 4.0);
+  float gloss = 1.0 - roughnessFactor;
+  vec3 sky = mix(uSkyLo, uSkyHi, smoothstep(-0.25, 0.45, rw.y));
+  float glint = pow(max(dot(normalize(rw), uMoonW), 0.0), 60.0 + 400.0 * gloss);
+  totalEmissiveRadiance += uSheen * (sky * fr * (0.35 + gloss) + vec3(1.0, 0.96, 0.9) * glint * gloss * 2.5);
+}`;
 const FRAG_PAINT = `#include <map_fragment>
+  diffuseColor.rgb *= uAlb;
   vec3 jN = normalize(vJetN), aN = abs(jN);
   vec2 wuv = aN.y > max(aN.x, aN.z) ? vJet.xz : (aN.x > aN.z ? vJet.yz : vJet.xy);
   vec4 wt = texture2D(uWeather, wuv / uTile);
@@ -66,6 +83,31 @@ const FRAG_PAINT = `#include <map_fragment>
       }
     }
   }
+  // Stage A close-up detail (still 0 extra draws, 2 more texture reads): dirt packed into the panel seams (a blurred
+  // read of the same map, the seams also cut as grooves into the lighting), oil streaks running aft on the undersides,
+  // exhaust soot plumes trailing behind each engine (and the A-10's gun gas on its nose), heat-tinted metal round
+  // the nozzles. Soot and oil go over the markings, as on the real jets.
+  float seam = texture2D(uWeather, wuv / uTile, 2.6).r;
+  col *= 1.0 - uDet.w * seam * (0.45 + 0.8 * big);
+  float oil = texture2D(uWeather, vec2(wuv.x * 2.3, wuv.y * 0.3) / uTile + 0.53).b;
+  oil = smoothstep(0.32, 0.7, oil) * smoothstep(0.15, -0.55, jN.y) * smoothstep(0.25, 0.75, big + 0.15 * wt.g) * uDet.z;
+  col = mix(col, col * 0.3 + vec3(0.018, 0.014, 0.008), oil); jRough -= 0.4 * oil;
+#ifdef NSOOT
+  {
+    vec3 p = vec3(abs(vJet.x), vJet.y, vJet.z);
+    float soot = 0.0, heat = 0.0;
+    for (int i = 0; i < NSOOT; i++) {
+      vec4 q = uSoot[i]; float al = p.z - q.z, r = length(p.xy - q.xy), R = q.w * (1.1 + max(al, 0.0) * 0.3);
+      soot = max(soot, smoothstep(-0.35, 0.3, al) * (1.0 - smoothstep(0.5 * R, 1.15 * R, r)) * (1.0 - smoothstep(0.3 * uSootL[i], uSootL[i], al)));
+      heat = max(heat, smoothstep(-1.6, -0.3, al) * (1.0 - smoothstep(-0.05, 0.2, al)) * (1.0 - smoothstep(0.85 * q.w, 1.4 * q.w, r)));
+    }
+    soot = clamp(soot * uDet.x * (0.5 + 0.6 * wt.b + 0.35 * wt.g), 0.0, 0.93);
+    col = mix(col, vec3(0.02, 0.018, 0.016), soot); jRough += 0.3 * soot;
+    heat *= uDet.y;
+    col = mix(col, mix(vec3(0.17, 0.12, 0.08), vec3(0.09, 0.1, 0.15), 0.5 + 0.5 * sin(p.z * 8.0)), heat);
+    jMetal = mix(jMetal, 0.8, heat); jRough -= 0.2 * heat;
+  }
+#endif
 #ifdef NHOLE
   if (vJet.x > uWing.x && vJet.x < uWing.y && vJet.y > uWing.z && vJet.y < uWing.w && aN.y > 0.4) {
     float under = step(jN.y, 0.0), dmin = 9.0, rmax = 0.0, scorch = 0.0, stain = 0.0;
@@ -120,6 +162,8 @@ export function skinJet(mesh, name, opts = {}) {
     uW: { value: new THREE.Vector4(spec.weather.panel, spec.weather.grime, spec.weather.streak, spec.weather.edge) },
     uTile: { value: 4.5 }, uBounce: { value: new THREE.Color(opts.bounce ?? 0x4c586f) }, uGlow: { value: opts.glow ?? 0.4 },
     uDB: { value: DB }, uDD: { value: dd },
+    uSkyHi: { value: new THREE.Color(0.05, 0.065, 0.11) }, uSkyLo: { value: new THREE.Color(0.012, 0.014, 0.022) },
+    uMoonW: { value: new THREE.Vector3(-0.3, 0.2, 0.93).normalize() }, uSheen: { value: opts.sheen ?? 1 }, uAlb: { value: spec.look.albedo ?? 1 },
     uHoles: { value: holes ? holes.map((h) => new THREE.Vector3(...h)) : [] },
     uWing: { value: holes ? new THREE.Vector4(spec.wing.x[0], spec.wing.x[1], spec.wing.y[0], spec.wing.y[1]) : new THREE.Vector4() },
   };
@@ -127,7 +171,11 @@ export function skinJet(mesh, name, opts = {}) {
   // Meshy's metal/rough maps read as chrome under the moon: the paint's own values (plus the wear above) instead.
   m.roughnessMap = null; m.metalnessMap = null;
   m.roughness = spec.look.roughness; m.metalness = spec.look.metalness;
-  m.defines = { ...(m.defines || {}), NDEC: marks.length, ...(holes ? { NHOLE: holes.length } : {}) };
+  const soot = spec.soot || [];
+  u.uDet = { value: new THREE.Vector4(...(spec.detail || [0, 0, 0, 0])) };
+  u.uSoot = { value: soot.map((v) => new THREE.Vector4(v[0], v[1], v[2], v[3])) };
+  u.uSootL = { value: soot.map((v) => v[4]) };
+  m.defines = { ...(m.defines || {}), NDEC: marks.length, ...(holes ? { NHOLE: holes.length } : {}), ...(soot.length ? { NSOOT: soot.length } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', VERT_BODY);
@@ -136,7 +184,7 @@ export function skinJet(mesh, name, opts = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor + jRough, 0.12, 1.0);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = clamp(metalnessFactor + jMetal, 0.0, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = jetBump(-vViewPosition, normal, vec2(dFdx(jH), dFdy(jH)) * 0.6, faceDirection);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += jGlow + diffuseColor.rgb * uBounce * smoothstep(-0.1, -0.9, jN.y);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += jGlow + diffuseColor.rgb * uBounce * smoothstep(-0.1, -0.9, jN.y);\n' + SHEEN);
   };
   m.customProgramCacheKey = () => 'jetskin-' + name + (holes ? '-dmg' : '');
   m.needsUpdate = true;
@@ -146,7 +194,7 @@ export function skinJet(mesh, name, opts = {}) {
 export function create(ctx) {
   if (new URLSearchParams(location.search).get('skin') === '0') return {};
   const scan = () => ctx.scene.traverse((o) => {
-    if (o.isMesh && MARKS[o.name]) skinJet(o, o.name, { damage: o.name === 'a10' });
+    if (o.isMesh && MARKS[o.name]) skinJet(o, o.name, { damage: o.name === 'a10', glow: o.name === 'f15e' ? 1.4 : 0.4 });   // the Strike Eagle's green formation strips read (frame 2)
   });
   let seen = -1;
   const watch = () => {   // jets may arrive later (the story can load more): re-scan when the loading list grows
