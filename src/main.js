@@ -99,6 +99,9 @@ ctx.setView = (name) => {
 };
 
 if (q.has('shot')) document.body.classList.add('shot');   // review stills: no readout or report button
+// Test mode (readout, Copy results, touch hints, nozzle slider): phone tests and debugging only; the game is clean.
+ctx.testMode = ['bench', 'test', 'debug'].some((k) => q.has(k)) || q.get('perf') === '1';
+document.documentElement.classList.toggle('test', ctx.testMode);
 
 const SCENE_MODULES = [
   ['night-sky', nightSky],
@@ -150,8 +153,8 @@ if (q.has('debug')) window.__tanker = ctx;
 
 // "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
 const go = document.getElementById('go');
-go.disabled = true; go.textContent = 'Loading…';
-Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'Tap to begin'; },
+go.disabled = true; go.textContent = 'LOADING…';
+Promise.all(ctx.loading || []).then(() => { ctx.loaded = true; go.disabled = false; go.textContent = 'TAP TO BEGIN'; },
   (e) => { go.textContent = 'Could not load: tap to reload'; go.disabled = false; go.onclick = () => location.reload(); console.error(e); });
 go.addEventListener('click', () => {
   if (go.onclick) return;

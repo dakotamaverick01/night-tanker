@@ -3,11 +3,12 @@
 ## Status (15 Dec)
 - **Stage 1: feel and stress test.** Done 15 Dec. Touch feel OK (rate steering A); warm soaks pod 10.2 ms,
   receiver 9.3 ms of 26; budgets locked below. Lesson kept: the story must teach what to aim at (beat 3).
-- **Already done for Stage 2:** script and shot list (`reference/script/SHOT-LIST.md`, ~5 min 30 s), research
-  dossier (`reference/`), sound candidates and voice test 1 (owner picking), Meshy stills of all three jets (approved).
-- **Stage 2: build it** (plan approved by the owner 15 Dec). **Step 1 done 15 Dec** (Claude): the three Meshy
-  jets replace the stand-ins (pod view 75 draws, ~286k triangles readout, was ~497k); pod window B is the default.
-  Owner low on Neon usage: Claude builds step 2 itself where it can. Next: step 2 mock-up stills.
+- **Also done:** script + shot list (`reference/script/`), research dossier, sound and voice tests, Meshy jets.
+- **Stage 2: build it** (approved 15 Dec). Step 1 done: Meshy jets in (pod 75 draws); pod window B default.
+- **Stage A look (AAA plan) done 16 Dec**: target frames matched (~74%), outside cuts, title card A (moonlit,
+  `assets/ui/`, `tools/title.py`), clean pod screen A (status on the pod lamps; readout, Copy and slider only with
+  `?bench`, `?test`, `?debug` or `?perf=1`), close-up jet detail (soot, oil, seam dirt, heat tint; 0 draws).
+  Heaviest view pod+storm 76 draws, est. ~12.2 ms of the 18 ms aim. Handoff: project files `stageA/HANDOFF.md`.
 - **Step 3 (the story) started 15 Dec alongside step 2** (owner's call): `?story` plays all six beats end to end
   (`src/story/`), stand-in Kokoro voices one file per line (`tools/voices.py`, swap when the owner picks).
 - Decided: phone held **sideways**; **all three jets from Meshy**; beat 4 replays the player's own beat-3 contact.

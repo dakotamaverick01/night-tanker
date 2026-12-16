@@ -1,7 +1,7 @@
 // Boom touch controls (Claude, Stage 1 prototype), for a phone held sideways.
 // Left half: put your thumb down anywhere and a steering pad appears under it; push to swing the boom
 // (up = boom up, as the real stick). Right half: drag up and down anywhere to slide the nozzle out and in;
-// the slider on the right edge shows where it is. Also draws the small boom panel (status, position, fuel)
+// the slider on the right edge shows where it is (test mode only). Also draws the small boom panel (test mode only)
 // and makes the contact/disconnect sounds. Shares ctx.boomInput = { x, y, ext, active } and ctx.boomSound(kind).
 // Covers the canvas, so drag-to-look is off while it is on. Cost: DOM only, no draws.
 const PAD_R = 60;            // px of thumb travel for full deflection
@@ -18,10 +18,11 @@ export function create(ctx) {
 
   const layer = el('div', 'position:fixed;inset:0;z-index:4;touch-action:none;', document.body);
   const ui = 'position:fixed;pointer-events:none;';
-  const pad = el('div', ui + `width:${PAD_R * 2}px;height:${PAD_R * 2}px;border-radius:50%;border:1.5px solid rgba(233,238,248,.35);` +
-    'background:rgba(255,255,255,.05);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;', layer);
-  const knob = el('div', ui + 'width:48px;height:48px;border-radius:50%;background:rgba(233,238,248,.22);' +
-    'border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;', layer);
+  // Stage A finish (owner's pick "Clean glass"): only a faint amber ring under the left thumb, in the pod lamps' colour.
+  const pad = el('div', ui + `width:${PAD_R * 2}px;height:${PAD_R * 2}px;border-radius:50%;border:1.5px solid rgba(255,190,120,.35);` +
+    'transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;', layer);
+  const knob = el('div', ui + 'width:34px;height:34px;border-radius:50%;background:rgba(255,190,120,.16);' +
+    'border:1px solid rgba(255,200,140,.5);transform:translate(-50%,-50%);opacity:0;transition:opacity .2s;', layer);
   const hintL = el('div', ui + 'left:max(60px,env(safe-area-inset-left));bottom:24px;color:rgba(233,238,248,.5);' +
     'font:11px system-ui,sans-serif;letter-spacing:.18em;', layer);
   hintL.textContent = matchMedia('(pointer: fine)').matches ? 'STEER: DRAG HERE OR ARROW KEYS' : 'STEER: THUMB DOWN HERE';
@@ -34,6 +35,8 @@ export function create(ctx) {
   hintL.className = 'hint';   // gone after the first touch; review stills (?shot) skip them
   hintR.className = 'hint';
   hintR.textContent = matchMedia('(pointer: fine)').matches ? 'NOZZLE: DRAG ↑↓ OR Q / E' : 'NOZZLE: DRAG ↑↓';
+  // The game screen keeps none of these: the nozzle shows on the TELE dial and the lever, the story gives one hint.
+  if (!ctx.testMode) for (const d of [hintL, hintR, track]) d.style.display = 'none';
 
   // Boom panel, top centre: status lamp, position in the contact limits, fuel passed.
   const panel = el('div', ui + 'right:max(90px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:12px;' +
@@ -125,7 +128,7 @@ export function create(ctx) {
       fuel.textContent = `FUEL ${Math.round(B.fuel).toLocaleString('en-US')} LB`;
       // Stage A: status, position and fuel live on the pod's own panel (lamps, indicator, counter); this overlay
       // only shows a short message (e.g. a disconnect) while it lasts.
-      panel.style.display = B.msgT > 0 ? 'flex' : 'none'; box.style.display = fuel.style.display = 'none';
+      panel.style.display = B.msgT > 0 && ctx.testMode ? 'flex' : 'none'; box.style.display = fuel.style.display = 'none';   // game: LIMIT / BRKWY / DISC lamps
     },
   };
 }

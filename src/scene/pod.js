@@ -7,7 +7,7 @@
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
 import { bake, Box, viewGate } from './util.js';
-import { noiseTex, quiltTex, consoleTex, panelTex, counter, PANEL, DIALS, LAMPS } from './pod-tex.js';
+import { noiseTex, quiltTex, consoleTex, panelTex, counter, lampWords, PANEL, DIALS, LAMPS, LAMP } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
 // in view, panel strip below). Camera 56° vertical in the pod (main.js). The real pod comes in NEON-002.
@@ -85,7 +85,7 @@ export function create(ctx) {
   // needles, status lamps and the offload counter on top of it (panel's own frame: x right, y up, z out).
   const ptex = panelTex();
   const panel = new THREE.Group();
-  panel.position.set(0, -0.165, -0.37); panel.rotation.x = -0.42; root.add(panel);   // faces the eye
+  panel.position.set(0, -0.158, -0.345); panel.rotation.x = -0.42; root.add(panel);   // faces the eye
   add(new THREE.PlaneGeometry(PANEL.w, PANEL.h), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, map: ptex, roughness: 0.7,
     emissiveMap: ptex, emissive: new THREE.Color(0.9, 0.55, 0.45) }), panel);
   add(bake([[Box(PANEL.w + 0.04, PANEL.h + 0.03, 0.02, 1), 0, 0, -0.011]]), black, panel);
@@ -95,14 +95,18 @@ export function create(ctx) {
     const n = add(new THREE.BoxGeometry(0.003, r * 0.85, 0.002).translate(0, r * 0.42, 0), needleMat, panel);
     n.position.set(x, y, 0.003); needles[k] = n;
   }
-    const lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.038, 0.0155), new THREE.MeshBasicMaterial(), LAMPS.length);
-  const mm = new THREE.Matrix4(), off = new THREE.Color(0.05, 0.03, 0.02);
+  // Annunciator lenses: one instanced draw; each instance shows its own word cell of lampWords() (gl_InstanceID).
+  const lensMat = new THREE.MeshBasicMaterial({ map: lampWords() });
+  lensMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>',
+    `#include <uv_vertex>\n  vMapUv.x = (vMapUv.x + float(gl_InstanceID)) / ${LAMPS.length}.0;`); };
+  const lamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(LAMP.w, LAMP.h), lensMat, LAMPS.length);
+  const mm = new THREE.Matrix4(), off = new THREE.Color(0.17, 0.09, 0.07);   // unlit lens: the word just readable in the red flood
   LAMPS.forEach(([x, y], i) => { lamps.setMatrixAt(i, mm.makeTranslation(x, y, 0.002)); lamps.setColorAt(i, off); });
   panel.add(lamps);
-  const LAMP_ON = [new THREE.Color(1.5, 0.7, 0.08), new THREE.Color(0.1, 1.3, 0.3), new THREE.Color(1.8, 0.12, 0.08)];
+  const LAMP_ON = { amber: new THREE.Color(2.4, 1.2, 0.15), green: new THREE.Color(0.25, 2.2, 0.55), red: new THREE.Color(2.8, 0.25, 0.12) };
   const count = counter();
   const cnt = add(new THREE.PlaneGeometry(0.075, 0.0186), new THREE.MeshBasicMaterial({ map: count.tex, color: new THREE.Color(1.6, 1.6, 1.6) }), panel);
-  cnt.position.set(0.02, -0.023, 0.002);
+  cnt.position.set(0.02, -0.015, 0.002);
 
   // Controls: flight control stick (right hand), telescope lever (left hand), each held by a gloved hand.
   const ctl = (right) => {
@@ -161,9 +165,13 @@ export function create(ctx) {
       needles.press.rotation.z = -sweep(B.state === 'contact' ? 0.62 + Math.sin(t * 3) * 0.02 : 0.05);
       blink = B.state === 'contact' ? 0 : blink + dt;
       const disc = B.disconnects > 0 && B.state !== 'contact' && blink < 2 && (t * 3) % 1 < 0.6;
-      lamps.setColorAt(0, B.state === 'ready' ? LAMP_ON[0] : off);
-      lamps.setColorAt(1, B.state === 'contact' ? LAMP_ON[1] : off);
-      lamps.setColorAt(2, disc ? LAMP_ON[2] : off);
+      // Messages (boom.js say()) light their own lamp for as long as they last: LIMIT amber, BREAKAWAY red, flashing.
+      const msg = B.msgT > 0 ? B.msg : '', fl = (t * 4) % 1 < 0.6;
+      lamps.setColorAt(0, msg === 'LIMIT' && fl ? LAMP_ON.amber : off);
+      lamps.setColorAt(1, B.state === 'ready' ? LAMP_ON.amber : off);
+      lamps.setColorAt(2, B.state === 'contact' ? LAMP_ON.green : off);
+      lamps.setColorAt(3, disc ? LAMP_ON.red : off);
+      lamps.setColorAt(4, msg === 'BREAKAWAY' && fl ? LAMP_ON.red : off);
       lamps.instanceColor.needsUpdate = true;
       count.draw(B.fuel);
     },

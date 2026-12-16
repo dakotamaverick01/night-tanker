@@ -22,7 +22,22 @@ export function noiseTex(size, base, vary, seed) {
 // centre), shared with pod.js so the needle meshes sit on them. LAMPS = the status lamp windows.
 export const PANEL = { w: 0.88, h: 0.078 };   // wide strip, gauge row like the approved station still (B)
 export const DIALS = { elev: [-0.25, 0, 0.026], azim: [-0.17, 0, 0.026], tele: [0.17, 0, 0.026], press: [0.25, 0, 0.026] };
-export const LAMPS = [[-0.055, 0.017, 'READY'], [0, 0.017, 'CONTACT'], [0.055, 0.017, 'DISC']];
+// Stage A finish: annunciator lenses with the word in the glass (lit = readable from the eye), five of them.
+export const LAMPS = [[-0.118, 0.019, 'LIMIT'], [-0.059, 0.019, 'READY'], [0, 0.019, 'CONTACT'], [0.059, 0.019, 'DISC'], [0.118, 0.019, 'BRKWY']];
+export const LAMP = { w: 0.05, h: 0.019 };
+
+// The lens words, one cell per lamp (pod.js picks the cell per instance). White on dark grey: the lamp's
+// colour tints it, so an unlit lens still shows its word faintly, as real annunciators do.
+export function lampWords() {
+  const cw = 256, ch = 96, c = document.createElement('canvas'); c.width = cw * LAMPS.length; c.height = ch;
+  const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  LAMPS.forEach(([, , t], i) => {
+    g.fillStyle = '#2a2a2a'; g.fillRect(i * cw, 0, cw, ch);
+    g.fillStyle = '#fff'; g.font = `bold ${t.length > 5 ? 50 : 58}px monospace`; g.fillText(t, i * cw + cw / 2, ch / 2 + 3);
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 
 export function panelTex() {
   const W = 2048, H = Math.round(W * PANEL.h / PANEL.w), S = W / PANEL.w, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -61,19 +76,13 @@ export function panelTex() {
     delete DIALS['_' + label];
   };
   fixed(-0.39, 0.022, 'FUEL', -2.2); fixed(-0.325, 0.02, 'HYD', -1.2); fixed(0.325, 0.02, 'ALT', -0.4); fixed(0.39, 0.022, 'IAS', 0.6);
-  const lampRow = (x0, cols) => cols.forEach((c, i) => {
-    const x = px(x0) + (i % 2) * 46, y = py(0.012) + Math.floor(i / 2) * 46;
-    g.fillStyle = '#000'; g.fillRect(x - 4, y - 4, 40, 40); g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 18; g.fillRect(x, y, 32, 32); g.shadowBlur = 0;
-  });
-  lampRow(-0.125, ['#3cff6a', '#3cff6a', '#2a3a2c', '#ffb030']);
-  lampRow(0.095, ['#ff3a20', '#2a2420', '#ffb030', '#3cff6a']);
   for (const [x, y, t] of LAMPS) {   // lamp housings; the glowing lenses are meshes (pod.js) so they can switch
-    g.fillStyle = '#2a2d30'; g.fillRect(px(x) - 74, py(y) - 34, 148, 68);
-    g.fillStyle = '#000'; g.fillRect(px(x) - 64, py(y) - 26, 128, 52);
-    g.fillStyle = dim; g.font = 'bold 20px monospace'; g.fillText(t, px(x), py(y) - 46 < 0 ? py(y) + 46 : py(y) - 46);
+    const hw = LAMP.w / 2 * S, hh = LAMP.h / 2 * S;
+    g.fillStyle = '#2a2d30'; g.fillRect(px(x) - hw - 9, py(y) - hh - 9, 2 * hw + 18, 2 * hh + 18);
+    g.fillStyle = '#000'; g.fillRect(px(x) - hw - 3, py(y) - hh - 3, 2 * hw + 6, 2 * hh + 6);
   }
-  g.fillStyle = '#2a2d30'; g.fillRect(px(-0.065), py(-0.014) - 6, px(0.065) - px(-0.065), py(-0.032) - py(-0.014) + 12);
-  g.fillStyle = dim; g.font = 'bold 20px monospace'; g.fillText('OFFLOAD LB', px(-0.085), py(-0.023));
+  g.fillStyle = '#2a2d30'; g.fillRect(px(-0.065), py(-0.006) - 6, px(0.065) - px(-0.065), py(-0.024) - py(-0.006) + 12);
+  g.fillStyle = dim; g.font = 'bold 20px monospace'; g.fillText('OFFLOAD LB', px(-0.085), py(-0.015));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 

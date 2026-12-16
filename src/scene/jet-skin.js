@@ -27,6 +27,10 @@ uniform vec4 uDB[NDEC]; uniform highp sampler2D uDD;   // per marking: bounding 
 #ifdef NHOLE
 uniform vec3 uHoles[NHOLE]; uniform vec4 uWing;
 #endif
+uniform vec4 uDet;   // Stage A close-up detail strengths: soot, heat tint, oil, seam grime
+#ifdef NSOOT
+uniform vec4 uSoot[NSOOT]; uniform float uSootL[NSOOT];   // exhaust / gun soot sources (right side, mirrored), plume length
+#endif
 varying vec3 vJet; varying vec3 vJetN;
 vec3 jetBump(vec3 sp, vec3 n, vec2 dH, float fd) {
   vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, n), r2 = cross(n, sx);
@@ -79,6 +83,31 @@ const FRAG_PAINT = `#include <map_fragment>
       }
     }
   }
+  // Stage A close-up detail (still 0 extra draws, 2 more texture reads): dirt packed into the panel seams (a blurred
+  // read of the same map, the seams also cut as grooves into the lighting), oil streaks running aft on the undersides,
+  // exhaust soot plumes trailing behind each engine (and the A-10's gun gas on its nose), heat-tinted metal round
+  // the nozzles. Soot and oil go over the markings, as on the real jets.
+  float seam = texture2D(uWeather, wuv / uTile, 2.6).r;
+  col *= 1.0 - uDet.w * seam * (0.45 + 0.8 * big);
+  float oil = texture2D(uWeather, vec2(wuv.x * 2.3, wuv.y * 0.3) / uTile + 0.53).b;
+  oil = smoothstep(0.32, 0.7, oil) * smoothstep(0.15, -0.55, jN.y) * smoothstep(0.25, 0.75, big + 0.15 * wt.g) * uDet.z;
+  col = mix(col, col * 0.3 + vec3(0.018, 0.014, 0.008), oil); jRough -= 0.4 * oil;
+#ifdef NSOOT
+  {
+    vec3 p = vec3(abs(vJet.x), vJet.y, vJet.z);
+    float soot = 0.0, heat = 0.0;
+    for (int i = 0; i < NSOOT; i++) {
+      vec4 q = uSoot[i]; float al = p.z - q.z, r = length(p.xy - q.xy), R = q.w * (1.1 + max(al, 0.0) * 0.3);
+      soot = max(soot, smoothstep(-0.35, 0.3, al) * (1.0 - smoothstep(0.5 * R, 1.15 * R, r)) * (1.0 - smoothstep(0.3 * uSootL[i], uSootL[i], al)));
+      heat = max(heat, smoothstep(-1.6, -0.3, al) * (1.0 - smoothstep(-0.05, 0.2, al)) * (1.0 - smoothstep(0.85 * q.w, 1.4 * q.w, r)));
+    }
+    soot = clamp(soot * uDet.x * (0.5 + 0.6 * wt.b + 0.35 * wt.g), 0.0, 0.93);
+    col = mix(col, vec3(0.02, 0.018, 0.016), soot); jRough += 0.3 * soot;
+    heat *= uDet.y;
+    col = mix(col, mix(vec3(0.17, 0.12, 0.08), vec3(0.09, 0.1, 0.15), 0.5 + 0.5 * sin(p.z * 8.0)), heat);
+    jMetal = mix(jMetal, 0.8, heat); jRough -= 0.2 * heat;
+  }
+#endif
 #ifdef NHOLE
   if (vJet.x > uWing.x && vJet.x < uWing.y && vJet.y > uWing.z && vJet.y < uWing.w && aN.y > 0.4) {
     float under = step(jN.y, 0.0), dmin = 9.0, rmax = 0.0, scorch = 0.0, stain = 0.0;
@@ -142,7 +171,11 @@ export function skinJet(mesh, name, opts = {}) {
   // Meshy's metal/rough maps read as chrome under the moon: the paint's own values (plus the wear above) instead.
   m.roughnessMap = null; m.metalnessMap = null;
   m.roughness = spec.look.roughness; m.metalness = spec.look.metalness;
-  m.defines = { ...(m.defines || {}), NDEC: marks.length, ...(holes ? { NHOLE: holes.length } : {}) };
+  const soot = spec.soot || [];
+  u.uDet = { value: new THREE.Vector4(...(spec.detail || [0, 0, 0, 0])) };
+  u.uSoot = { value: soot.map((v) => new THREE.Vector4(v[0], v[1], v[2], v[3])) };
+  u.uSootL = { value: soot.map((v) => v[4]) };
+  m.defines = { ...(m.defines || {}), NDEC: marks.length, ...(holes ? { NHOLE: holes.length } : {}), ...(soot.length ? { NSOOT: soot.length } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <begin_vertex>', VERT_BODY);
