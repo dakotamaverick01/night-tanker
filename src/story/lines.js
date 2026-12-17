@@ -66,10 +66,12 @@ export const LINES = {
   '6g': ['warden', 'radio', 'Lantern five-one, Warden. Tusk four-five is on the ground.'],
 };
 
-// On-screen hints (small, fade by themselves).
+// On-screen hints (small, fade by themselves). Worded for the device: thumbs on a phone, mouse and keys on a computer.
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const tap = TOUCH ? 'Tap' : 'Click';
 export const HINTS = {
-  lower: 'Tap to lower the boom',
-  flood: 'Tap: floodlight on',
-  steer: 'Left thumb: steer. Right thumb: slide the nozzle in.',
-  out: 'Slide the nozzle out.',
+  lower: `${tap} to lower the boom`,
+  flood: `${tap}: floodlight on`,
+  steer: TOUCH ? 'Left thumb: steer. Right thumb: slide the nozzle in.' : 'Drag left half or arrow keys: steer. Drag right half or E: nozzle in.',
+  out: TOUCH ? 'Slide the nozzle out.' : 'Drag right half down or Q: nozzle out.',
 };

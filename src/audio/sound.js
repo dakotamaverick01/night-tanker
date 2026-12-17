@@ -94,7 +94,7 @@ export function create(ctx) {
   // The boom's own events (boom.js calls ctx.boomSound): the nozzle latching, and letting go.
   ctx.boomSound = (kind) => {
     if (!ac) return;
-    if (kind === 'contact') { play('clunk', 0.9); play('thunk', 0.6, 0.8, 0.03); }
+    if (kind === 'contact') { play('clunk', 0.9); play('thunk', 0.6, 0.8, 0.03); play('hiss', 0.3, 0.75, 0.3); }   // latch, then fuel pressure
     else { play('hiss', 0.7); play('clunk', 0.5, 1.3); }
   };
   ctx.sfx = {

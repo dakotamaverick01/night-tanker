@@ -54,8 +54,8 @@ export const VIEWS = {
   // and aft, the frames are side views). `side`: the F-15E plugged in, from ahead and to port, moon top left.
   // `reveal`: the A-10 in the storm, from just under the boom, the torn left wing out to the right.
   side: { x: -12, y: -6, z: 4, yaw: -2.063, pitch: -0.175, fov: 38, bars: true, moon: [0.5, 0.045, 0.866], moonSize: 3.2, moonHalo: 0.6, nightKey: 2.2, cloud: 0.15 },
-  reveal: { x: -1.3, y: -6.4, z: 4.6, yaw: -2.96, pitch: -0.215, fov: 44, bars: true, nightKey: 1.3, flashK: 0.45, bolt: [0.62, -0.12, 1] },
-  moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1], drift: 0.75, drift0: -3 }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
+  reveal: { x: 1.6, y: -7.6, z: 5.2, yaw: -3.3, pitch: -0.2, fov: 44, bars: true, nightKey: 0.95, flashK: 0.45, bolt: [0.62, -0.12, 1] },
+  moon: { x: 330, y: -34, z: 2, yaw: Math.PI / 2, pitch: 0.082, fov: 9, moon: [-1, 0.091, -0.03], moonSize: 2.5, moonHalo: 0.25, matte: { img: 'moon', az: -90, hfov: 26, el0: -0.8, el1: 5.0, k: 0.55, tint: [0.75, 0.88, 1.1], drift: 0.7, drift0: -3.3 }, sky: { img: 'sky-moon', az: -90, hfov: 26, el0: -2.5, el1: 9.5, k: 0.42 }, bars: true, solo: true, cloud: 0 },
 };
 
 const q = new URLSearchParams(location.search);
@@ -161,7 +161,7 @@ const perfEl = document.getElementById('perf');
 const bench = createBench(ctx, post);
 const autoRes = createAutoRes(ctx, post);   // locks a steady 30 (the project's target)
 const report = createReport(ctx);           // one-tap "Copy results" for phone tests
-if (q.has('debug')) window.__tanker = ctx;
+if (q.has('debug') || q.has('auto')) window.__tanker = ctx;   // review runs (?story&auto: the automated playthrough)
 
 // "Tap to begin" waits for the jets (jet-load.js) so nothing pops in, and no speed test starts without them.
 const go = document.getElementById('go');

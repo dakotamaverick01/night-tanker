@@ -87,24 +87,30 @@ export function create(ctx) {
   beam.lookAt(aimAt.clone().multiplyScalar(-1).add(LAMP).add(LAMP));   // the cone opens along -z: face away from the aim point
   beam.scale.set(1, 1, LAMP.distanceTo(aimAt) * 1.15);
   ctx.plane.add(beam);
-  // Ice crystals: points streaming aft through the beam, bright only inside it.
-  const NI = 420, ip = new Float32Array(NI * 3), seed = new Float32Array(NI);
-  for (let i = 0; i < NI; i++) { seed[i] = Math.random(); ip.set([Math.random() - 0.5, Math.random() - 0.5, Math.random()], i * 3); }
-  const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.BufferAttribute(ip, 3)); ig.setAttribute('aS', new THREE.BufferAttribute(seed, 1));
-  const iceU = { uT: { value: 0 }, uK: { value: 0 }, uA: { value: LAMP }, uB: { value: aimAt }, uPr: { value: ctx.renderer.getPixelRatio() } };
-  const ice = new THREE.Points(ig, new THREE.ShaderMaterial({ uniforms: iceU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uT, uK, uPr; uniform vec3 uA, uB; attribute float aS; varying float vA;
+  // Ice and rain in the beam (owner's play-test: slow points read as snow hanging round the nozzle, and as stars from
+  // outside): short streaks racing aft at airspeed (~125 m/s), lit only inside the floodlight cone. One draw.
+  const NI = 420, ip = new Float32Array(NI * 6), seed = new Float32Array(NI * 2), tail = new Float32Array(NI * 2);
+  for (let i = 0; i < NI; i++) {
+    const x = Math.random() - 0.5, y = Math.random(), z = Math.random(), sd = Math.random();
+    ip.set([x, y, z, x, y, z], i * 6); seed.set([sd, sd], i * 2); tail.set([0, 1], i * 2);
+  }
+  const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.BufferAttribute(ip, 3));
+  ig.setAttribute('aS', new THREE.BufferAttribute(seed, 1)); ig.setAttribute('aT', new THREE.BufferAttribute(tail, 1));
+  const iceU = { uT: { value: 0 }, uK: { value: 0 }, uA: { value: LAMP }, uB: { value: aimAt } };
+  const ice = new THREE.LineSegments(ig, new THREE.ShaderMaterial({ uniforms: iceU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `uniform float uT, uK; uniform vec3 uA, uB; attribute float aS, aT; varying float vA;
       void main() {
-        float s = fract(position.z + uT * (0.35 + 0.4 * aS));          // along the beam, flowing away from the lamp
-        vec3 ax = uB - uA, side = normalize(cross(ax, vec3(0.0, 1.0, 0.0))), up = normalize(cross(side, ax));
-        float rad = 0.2 + 7.0 * s;
-        vec3 p = uA + ax * s + (side * position.x + up * position.y) * rad * 1.6;
+        // a box round the cone (16 m wide, 22 m tall under the lamp, 40 m long), streaming aft and wrapping
+        float z = uA.z - 4.0 + mod(position.z * 40.0 + uT * (115.0 + 20.0 * aS), 40.0) - 2.6 * aT * (0.8 + 0.4 * aS);
+        vec3 p = vec3(uA.x + position.x * 16.0, uA.y + 1.0 - position.y * 22.0, z);
+        vec3 ax = uB - uA; float L = length(ax); ax /= L;
+        float s = clamp(dot(p - uA, ax) / L, 0.0, 1.0), off = length(p - uA - ax * s * L);
+        float inBeam = smoothstep(0.2 + 7.0 * s, (0.2 + 7.0 * s) * 0.5, off) * step(0.02, s);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        vA = uK * (1.0 - s) * step(length(position.xy), 0.5) * (0.5 + 0.5 * sin(uT * 20.0 + aS * 50.0));
-        gl_PointSize = uPr * ((0.5 + 1.5 * aS) * 6.0 / max(2.0, -mv.z) + 1.0);
+        vA = uK * inBeam * (1.0 - 0.85 * aT) * (0.6 + 0.4 * aS) * smoothstep(3.0, 9.0, -mv.z);   // none whipping past the lens
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `varying float vA; void main() { vec2 d = gl_PointCoord - 0.5; float a = vA * smoothstep(0.25, 0.0, dot(d, d)); gl_FragColor = vec4(vec3(0.85, 0.9, 1.0) * a * 1.6, 1.0); }` }));
+    fragmentShader: `varying float vA; void main() { gl_FragColor = vec4(vec3(0.8, 0.86, 0.95) * vA * 0.9, 1.0); }` }));
   ice.frustumCulled = false; ice.renderOrder = 41;
   ctx.plane.add(ice);
 
@@ -125,7 +131,8 @@ export function create(ctx) {
         vec3 col = mix(vec3(0.004, 0.006, 0.014), vec3(0.022, 0.03, 0.058), c * c * lit);
         float near = pow(max(dot(d, uBolt), 0.0), 3.0);                 // the strike lights its side of the cloud most
         col += vec3(0.45, 0.55, 0.85) * uFlash * (0.01 + 1.4 * pow(near, 8.0)) * (0.3 + c * c * 1.5);   // one-sided: the far side stays dark
-        float a = uK * max(smoothstep(0.25, 0.55, c + 0.35 * (1.0 - abs(d.y))), smoothstep(0.0, -0.3, d.y));
+        float g = uFlash * smoothstep(-0.1, -0.4, d.y);   // a strike shows the ground through the gaps below
+        float a = uK * max(smoothstep(0.25 + 0.45 * g, 0.55 + 0.45 * g, c + 0.35 * (1.0 - abs(d.y))), smoothstep(0.0, -0.3, d.y) * (1.0 - 0.9 * g));
         gl_FragColor = vec4(col, a);
       }` }));
   wall.frustumCulled = false; wall.renderOrder = -6;
@@ -176,7 +183,9 @@ export function create(ctx) {
       bolt.visible = flash > 0.3;
       if (bolt.visible) { bolt.position.copy(ctx.camera.position).addScaledVector(bolt.userData.dir, 300); bolt.scale.setScalar(0.11); bolt.lookAt(ctx.camera.getWorldPosition(tmp2)); boltMat.opacity = flash; }
       wall.visible = on; wall.position.copy(ctx.camera.position);
-      if (ctx.terrainRoot) ctx.terrainRoot.visible = k < 0.97;   // round 3: deep in the storm the wall hides the ground: skip its 3 draws
+      if (ctx.terrainRoot) ctx.terrainRoot.visible = k < 0.97 || flash > 0.05;   // deep in the storm the wall hides the ground, except when a strike lights it
+      ctx.terrainLift = 2200 * THREE.MathUtils.smoothstep(k, 0.9, 0.99);   // the ridges are right there below (the wall hides the ground as it rises)
+      if (ctx.tint?.terrain) ctx.tint.terrain.uniforms.uFlash.value = flash * (ctx.flashK ?? 1);
       wallU.uT.value = t; wallU.uK.value = k; wallU.uFlash.value = flash * (0.5 + 0.5 * (ctx.flashK ?? 1)); if (bolt.userData.dir) wallU.uBolt.value.copy(bolt.userData.dir);
       rainU.uT.value = t; rainU.uK.value = k; rainU.uFlash.value = flash;
       beamU.uK.value = k * fl * (1 + flash * 0.5); iceU.uT.value = t; iceU.uK.value = k * fl;
@@ -189,7 +198,7 @@ export function create(ctx) {
       }
       if (T.skyLight && base) T.skyLight.intensity = base.skyI * (1 - 0.6 * k) + 1.5 * flash * (ctx.flashK ?? 1);   // seat.flashK: the outside cut keeps more contrast
       if (base) ctx.scene.background.copy(base.bg).multiplyScalar(1 - 0.7 * k).addScalar(0.03 * flash);
-      if (T.stars) T.stars.uniforms.uFade.value = Math.max(0, 1 - 3 * k);   // gone early in the cloud
+      (ctx.starFade ||= {}).storm = Math.max(0, 1 - 3 * k);   // gone early in the cloud (night-sky.js; dawn no longer overrides it)
       if (T.moon) T.moon.visible = k < 0.15;
       if (base?.wisp) ['uDark', 'uLit', 'uSilver'].forEach((n, i) => T.wisps.uniforms[n].value.copy(base.wisp[i]).multiplyScalar(1 - 0.8 * k + 0.5 * flash));
       if (ctx.weather && base) ctx.weather.cloud = base.cloud + (0.95 - base.cloud) * k;

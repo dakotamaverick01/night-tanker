@@ -41,18 +41,19 @@ export function addAftCabin(root, Z, shellParts, darkParts) {
 
   // Bulkhead, doorway recess, side-wall extensions, roof & floor extensions, overhead ribs.
   shellParts.push(
-    [Box(2.86, 0.08, 2.2), 0, -0.48, ZA - 1.05],        // aft roof
-    [Box(2.86, 0.08, 2.2), 0, -2.62, ZA - 1.05],        // aft floor
-    [Box(0.08, 2.22, 2.2), -1.36, -1.55, ZA - 1.05],    // port aft wall
-    [Box(0.08, 2.22, 2.2), 1.36, -1.55, ZA - 1.05],     // starboard aft wall
-    [Box(0.98, 2.22, 0.1), -0.87, -1.55, ZA],           // aft bulkhead port of doorway
-    [Box(0.98, 2.22, 0.1), 0.87, -1.55, ZA],            // aft bulkhead starboard of doorway
-    [Box(0.84, 0.36, 0.1), 0, -0.64, ZA],               // header above doorway
+    [Box(2.86, 0.08, 2.5), 0, -0.36, ZA - 1.2],         // aft roof (owner's run: level with the forward roof and overlapping it, no seam)
+    [Box(2.86, 0.08, 2.5), 0, -2.62, ZA - 1.2],         // aft floor (reaches the forward floor)
+    [Box(0.08, 2.32, 2.5), -1.36, -1.5, ZA - 1.2],      // port aft wall (floor to roof, meets the forward wall)
+    [Box(0.08, 2.32, 2.5), 1.36, -1.5, ZA - 1.2],       // starboard aft wall
+    [Box(0.98, 2.32, 0.1), -0.87, -1.5, ZA],            // aft bulkhead port of doorway
+    [Box(0.98, 2.32, 0.1), 0.87, -1.5, ZA],             // aft bulkhead starboard of doorway
+    [Box(0.84, 0.44, 0.1), 0, -0.6, ZA],                // header above doorway (up to the roof)
     // Dark doorway recess tunnel so zero sky can ever leak through
     [Box(0.86, 1.92, 0.08), 0, -1.72, ZA + 0.48],       // tunnel back
     [Box(0.08, 1.92, 0.56), -0.41, -1.72, ZA + 0.24],   // tunnel port wall
     [Box(0.08, 1.92, 0.56), 0.41, -1.72, ZA + 0.24],    // tunnel stbd wall
     [Box(0.9, 0.08, 0.56), 0, -0.78, ZA + 0.24],        // tunnel ceiling
+    [Box(0.9, 0.08, 0.6), 0, -2.62, ZA + 0.26],         // tunnel floor (owner's run: sky showed at the foot of the doorway)
     // Overhead transverse ribs for depth when looking up/back
     [Box(2.74, 0.09, 0.08), 0, -0.56, ZA - 1.15],
     [Box(2.74, 0.09, 0.08), 0, -0.56, ZA - 0.52],

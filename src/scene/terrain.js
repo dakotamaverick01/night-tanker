@@ -102,7 +102,7 @@ void main() {
 const FS = /* glsl */ `
 uniform sampler2D uMap, uNear;
 uniform vec3 uMoon, uHaze, uGlow, uTint;
-uniform float uExp, uDawn;
+uniform float uExp, uDawn, uFlash;
 varying vec2 vU, vP;
 varying float vD, vH;
 varying vec3 vDir;
@@ -114,6 +114,7 @@ void main() {
   float lum = dot(c, vec3(0.3, 0.5, 0.2));          // dawn (target frame 4): blue shadow, gold on the lit snow
   c = mix(c, mix(c * vec3(0.5, 0.52, 0.72), c * vec3(1.5, 1.12, 0.78), smoothstep(0.08, 0.6, lum)), uDawn);
   c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.3 * uDawn);   // polish: dawn ground less saturated (was a blue sea)
+  c += pow(c / max(uExp, 0.01), vec3(0.8)) * vec3(0.4, 0.5, 0.75) * uFlash * exp(-vD / 9000.0);   // storm: a strike lights the ridges just below
   vec3 v = normalize(vDir);
   float toMoon = max(0.0, dot(normalize(v.xz), normalize(uMoon.xz)));
   float low = 1.0 - smoothstep(0.0, 0.25, -v.y);    // near the horizon: a paler moonlit band
@@ -156,6 +157,7 @@ export function create(ctx) {
       ctx.camera.getWorldPosition(cam);
       root.position.copy(cam).multiplyScalar(1 - S);
       root.position.z += travel * S;
+      root.position.y += (ctx.terrainLift || 0) * S;   // storm.js: deep in the cloud the ridges are much closer below than you'd think
     },
   };
 }
@@ -191,7 +193,7 @@ function build(ctx, root) {
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.34 }, uDawn: { value: 0 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
+      uMap: { value: tex }, uNear: { value: nearTex }, uS: { value: S }, uMoon: { value: MOON }, uExp: { value: 0.34 }, uDawn: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color(0.62, 0.72, 0.9) },
       uHaze: { value: new THREE.Color(0.006, 0.008, 0.016) }, uGlow: { value: new THREE.Color(0.05, 0.055, 0.065) },
     },
     vertexShader: VS, fragmentShader: FS, fog: false,

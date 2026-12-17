@@ -1,11 +1,9 @@
-// Tanker cockpit (Claude, Stage 2 step 2, beat 1; built to the owner-approved Meshy reference still,
-// project files meshy-stills/interiors/cockpit-ref.jpg): the night rendezvous seen from the jump seat behind the
-// two pilots (backs of seats, headsets and shoulders only; no faces). Dark on purpose: a dim red flood, the glow
-// of the 2009 Pacer CRAG flat-panel displays and standby gauges, the overhead panel's edge-lit lettering. Through
-// the windscreen: the night sky, the receivers' lights (world). Built in the tanker's frame, drawn only in the
-// cockpit view. Cost: 9 draws, ~12k triangles, 1 live light (the flood: the scene's third and last).
+// Tanker cockpit (beat 1), from the jump seat behind the two pilots (backs only, no faces), built to the Meshy
+// reference still (project files meshy-stills/interiors/cockpit-ref.jpg). Dark: red flood, Pacer CRAG displays,
+// edge-lit overhead. Tanker's frame, cockpit view only. Cost: 9 draws, ~12k tris, 1 live light (the flood).
 import * as THREE from 'three';
-import { bake, Box, canvasTex, viewGate } from './util.js';
+import { bake, Box, canvasTex, viewGate, worldMap, skinTex } from './util.js';
+import { quiltTex } from './pod-tex.js';
 import { addAftCabin } from './cockpit-aft.js';
 import { loadPerson } from './people.js';
 
@@ -96,7 +94,7 @@ function overheadTex() {
   });
 }
 
-// Centre pedestal top (round 3): radio heads with green digit windows, trim wheels and the throttle quadrant slots.
+// Centre pedestal top: radio heads with green digit windows, trim wheels, throttle slots.
 function pedTex() {
   return canvasTex(256, 512, (g, W, H) => {
     g.fillStyle = '#0a0b0d'; g.fillRect(0, 0, W, H);
@@ -129,8 +127,8 @@ function mcpTex() {
 export function create(ctx) {
   const root = new THREE.Group();
   ctx.plane.add(root);
-  const shell = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85, metalness: 0.12 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.8, metalness: 0.1 });   // Stage A: a touch lighter so the flood models the pilots' backs
+  const shell = worldMap(new THREE.MeshStandardMaterial({ color: 0x202226, map: skinTex(), roughness: 0.85, metalness: 0.12 }), 0.9);
+  const dark = worldMap(new THREE.MeshStandardMaterial({ color: 0x2c2a26, map: quiltTex(), roughness: 0.8, metalness: 0.1 }), 3.5);   // Stage A: a touch lighter so the flood models the pilots' backs
   // Fake cool moonlight rim on faces angled toward the windscreen (no new live light).
   const moonRim = new THREE.MeshStandardMaterial({ color: 0x2c3c50, emissive: 0x1c2c42, emissiveIntensity: 0.72, roughness: 0.55, metalness: 0.2 });
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); root.add(m); return m; };
@@ -153,10 +151,13 @@ export function create(ctx) {
     // Round 3 (frame 5): side windows either side, the painted range showing through them.
     ...[-1, 1].flatMap((sd) => [
       [Box(0.08, 1.12, 2.2), sd * 1.36, -2.1, Z + 1.05],              // wall below the window
-      [Box(0.08, 0.3, 2.2), sd * 1.36, -0.59, Z + 1.05],              // above it
+      [Box(0.08, 0.42, 2.2), sd * 1.36, -0.53, Z + 1.05],             // above it, up to the roof (owner's run: slit at the corner)
       [Box(0.08, 0.82, 0.6), sd * 1.36, -1.13, Z + 1.85],             // aft of it
       [Box(0.1, 0.82, 0.09), sd * 1.36, -1.13, Z + 0.85],             // the post between the two panes
     ]),
+    ...[-1, 1].flatMap((sd) => [   // owner's run: real side-window frames (sill, header, front/aft edges, centre post)
+      [Box(0.07, 0.06, 1.7), sd * 1.3, -1.52, Z + 0.75], [Box(0.07, 0.06, 1.7), sd * 1.3, -0.76, Z + 0.75],
+      [Box(0.07, 0.82, 0.06), sd * 1.3, -1.14, Z - 0.06], [Box(0.07, 0.82, 0.06), sd * 1.3, -1.14, Z + 1.56], [Box(0.06, 0.82, 0.12), sd * 1.3, -1.14, Z + 0.85]]),
     [Box(2.86, 0.08, 2.4), 0, -2.62, Z + 1.05],                       // forward floor
     [Box(2.78, 1.08, 0.12), 0, -2.14, Z + 0.04],                      // closed nose bulkhead under glareshield
   ];
@@ -198,8 +199,7 @@ export function create(ctx) {
   add(bake(darkParts), dark);
   add(bake(rims), moonRim);
 
-  // The flood: faint red fill only, shifted slightly aft to tint the bulkhead/bunk/breakers. Third and last live light.
-  // Stage A: the two red dome lights on the overhead that the frame has, glowing (no light: the flood does the work).
+  // Two glowing red dome lights (no light), then the flood: faint red fill, shifted aft. Third and last live light.
   add(bake([[new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), -0.52, -0.6, Z + 0.75], [new THREE.SphereGeometry(0.075, 14, 8).scale(1, 0.5, 1), 0.52, -0.6, Z + 0.75]]),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.08, 0.04) }));
   const flood = new THREE.PointLight(0xffa060, 3.5, 5.0, 1.2);

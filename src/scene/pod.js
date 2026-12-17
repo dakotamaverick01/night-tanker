@@ -6,7 +6,7 @@
 // Cost target (final): about 40k triangles, 2 materials with 1K maps + 1 glowing panel texture, 1 live light
 // (the red flood: the scene's third and last). Shares nothing; registers ctx.benchTargets.pod.
 import * as THREE from 'three';
-import { bake, Box, viewGate } from './util.js';
+import { bake, Box, viewGate, worldMap } from './util.js';
 import { noiseTex, quiltTex, consoleTex, panelTex, counter, lampWords, PANEL, DIALS, LAMPS, LAMP } from './pod-tex.js';
 
 // Window framing: option B, chosen by the owner 15 Dec from the mock-up (face close to the glass, whole receiver
@@ -49,8 +49,7 @@ export function create(ctx) {
   ctx.plane.add(root);
 
   const wallMap = noiseTex(1024, 70, 40, 7), wallBump = noiseTex(1024, 128, 90, 11);
-  const wall = new THREE.MeshStandardMaterial({ color: 0x3e4446, map: wallMap, roughnessMap: wallBump, roughness: 0.85, metalness: 0.15,
-    bumpMap: wallBump, bumpScale: 0.6 });
+  const wall = worldMap(new THREE.MeshStandardMaterial({ color: 0x4a4e50, map: quiltTex(), roughness: 0.95, bumpMap: wallBump, bumpScale: 0.6 }), 4);   // play-test: plain slabs -> padded quilt
   const pad = new THREE.MeshStandardMaterial({ color: 0x2a2624, map: wallMap, roughness: 0.95, bumpMap: wallBump, bumpScale: 1.2 });
   const black = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.55, metalness: 0.3 });
   const glove = new THREE.MeshStandardMaterial({ color: 0x4a4636, map: wallMap, roughness: 0.95, bumpMap: wallBump, bumpScale: 1.5 });
@@ -105,8 +104,10 @@ export function create(ctx) {
   panel.add(lamps);
   const LAMP_ON = { amber: new THREE.Color(2.4, 1.2, 0.15), green: new THREE.Color(0.25, 2.2, 0.55), red: new THREE.Color(2.8, 0.25, 0.12) };
   const count = counter();
-  const cnt = add(new THREE.PlaneGeometry(0.075, 0.0186), new THREE.MeshBasicMaterial({ map: count.tex, color: new THREE.Color(1.6, 1.6, 1.6) }), panel);
-  cnt.position.set(0.02, -0.015, 0.002);
+  const half = (w, x, top) => { const q = new THREE.PlaneGeometry(w, 0.0186); const uv = q.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (top ? 0.5 : 0)); return [q, x, -0.015, 0.002]; };
+  add(bake([half(0.075, 0.02, true), half(0.05, 0.091, false)]),   // offload counter and the receiver's fuel, one draw
+    new THREE.MeshBasicMaterial({ map: count.tex, color: new THREE.Color(1.6, 1.6, 1.6) }), panel);
 
   // Controls: flight control stick (right hand), telescope lever (left hand), each held by a gloved hand.
   const ctl = (right) => {
@@ -147,7 +148,8 @@ export function create(ctx) {
   ctx.pod = { stick, lever };
 
   const DEG = Math.PI / 180, sweep = (v) => -Math.PI * 0.75 + Math.PI * 1.5 * Math.max(0, Math.min(1, v));
-  let blink = 0;
+  let blink = 0, wasIn = false, latchFl = 0;
+  const flare = new THREE.Color();
   const eye = new THREE.Vector3();
   const gate = viewGate(ctx, 'pod', root);
   return {
@@ -169,11 +171,14 @@ export function create(ctx) {
       const msg = B.msgT > 0 ? B.msg : '', fl = (t * 4) % 1 < 0.6;
       lamps.setColorAt(0, msg === 'LIMIT' && fl ? LAMP_ON.amber : off);
       lamps.setColorAt(1, B.state === 'ready' ? LAMP_ON.amber : off);
-      lamps.setColorAt(2, B.state === 'contact' ? LAMP_ON.green : off);
+      if (B.state === 'contact' && !wasIn) latchFl = 0.45;   // the latch: CONTACT flares, then settles
+      wasIn = B.state === 'contact'; latchFl = Math.max(0, latchFl - dt);
+      lamps.setColorAt(2, latchFl > 0 ? flare.copy(LAMP_ON.green).multiplyScalar(1 + 4 * latchFl) : B.state === 'contact' ? LAMP_ON.green : off);
       lamps.setColorAt(3, disc ? LAMP_ON.red : off);
       lamps.setColorAt(4, msg === 'BREAKAWAY' && fl ? LAMP_ON.red : off);
       lamps.instanceColor.needsUpdate = true;
-      count.draw(B.fuel);
+      const rf = ctx.story?.rxFuel ?? null;
+      count.draw(B.fuel, rf, (t * 2.5) % 1 < 0.5);
     },
   };
 }

@@ -81,23 +81,32 @@ export function panelTex() {
     g.fillStyle = '#2a2d30'; g.fillRect(px(x) - hw - 9, py(y) - hh - 9, 2 * hw + 18, 2 * hh + 18);
     g.fillStyle = '#000'; g.fillRect(px(x) - hw - 3, py(y) - hh - 3, 2 * hw + 6, 2 * hh + 6);
   }
-  g.fillStyle = '#2a2d30'; g.fillRect(px(-0.065), py(-0.006) - 6, px(0.065) - px(-0.065), py(-0.024) - py(-0.006) + 12);
+  g.fillStyle = '#2a2d30'; g.fillRect(px(-0.065), py(-0.006) - 6, px(0.122) - px(-0.065), py(-0.024) - py(-0.006) + 12);
   g.fillStyle = dim; g.font = 'bold 20px monospace'; g.fillText('OFFLOAD LB', px(-0.085), py(-0.015));
+  g.font = 'bold 18px monospace'; g.fillText('RCVR', px(0.133), py(-0.011)); g.fillText('LB', px(0.133), py(-0.02));   // the receiver's fuel (beat 5)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-// Live offload counter: a small canvas redrawn when the number changes.
+// Live readouts, one canvas, two rows (one draw): top = offload counter, bottom = the receiver's fuel (beat 5's race:
+// red and flashing when low; dashes when there's no number). Redrawn only when a number changes.
 export function counter() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
   const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  let last = -1;
-  const draw = (n) => {
-    n = Math.floor(n); if (n === last) return; last = n;
-    g.fillStyle = '#050505'; g.fillRect(0, 0, 256, 64);
-    g.fillStyle = '#ffb070'; g.font = 'bold 46px monospace'; g.textAlign = 'right'; g.textBaseline = 'middle';
-    g.fillText(String(n).padStart(6, '0'), 244, 34);
-    tex.needsUpdate = true;
+  let last = -1, lastR = '';
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  const draw = (n, r = null, blink = false) => {
+    n = Math.floor(n);
+    if (n !== last) {
+      last = n; g.fillStyle = '#050505'; g.fillRect(0, 0, 256, 64);
+      g.fillStyle = '#ffb070'; g.font = 'bold 46px monospace'; g.fillText(String(n).padStart(6, '0'), 244, 34); tex.needsUpdate = true;
+    }
+    const key = r === null ? '-' : Math.floor(r) + (blink ? 'b' : '');
+    if (key !== lastR) {
+      lastR = key; g.fillStyle = '#050505'; g.fillRect(0, 64, 256, 64);
+      g.fillStyle = r === null ? '#3a2418' : r < 200 ? (blink ? '#ff3a24' : '#5a1810') : '#ffb070';
+      g.font = 'bold 50px monospace'; g.fillText(r === null ? '----' : String(Math.floor(r)).padStart(4, '0'), 236, 98); tex.needsUpdate = true;
+    }
   };
   draw(0);
   return { tex, draw };
